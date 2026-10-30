@@ -342,12 +342,22 @@ def _spawn(nome: str, cmd: list[str], cwd: str, env: dict) -> subprocess.Popen:
                             stderr=subprocess.STDOUT, creationflags=0x08000000 | 0x00000200)
 
 
+def _guardia(a) -> None:
+    soglia = getattr(a, "abort_libera_mb", 0)  # macchina condivisa: sotto soglia si abortisce, nessuna paginazione per gli altri
+    if soglia and ram_libera_mb() < soglia:
+        raise SystemExit(f"RAM libera sotto {soglia} MB: scenario abortito")
+
+
 def scenario(a) -> dict:
     """Chroma + Odysseus (profilo vergilius-chat) su porte di prova, finto modello in-process.
     Ordine come il boot: chroma, attesa porta, poi Odysseus. --parallelo: Odysseus subito dopo chroma, senza attesa."""
-    for p in (a.porta_odysseus, a.porta_chroma, a.porta_fake):
+    sb = bool(getattr(a, "sb_backend_dir", None))  # stack vero: ShadowBroker backend + frontend davanti, come il boot
+    porte = [a.porta_odysseus, a.porta_chroma, a.porta_fake] + ([a.porta_sb_back, a.porta_sb_front] if sb else [])
+    for p in porte:
         if pronto_porta(p):
             raise SystemExit(f"porta di prova {p} gia' occupata")
+    if getattr(a, "min_libera_mb", 0) and ram_libera_mb() < a.min_libera_mb:
+        raise SystemExit(f"RAM libera {ram_libera_mb()} MB sotto la soglia {a.min_libera_mb}: non parto")
     creato = lock(a.chi, os.getpid())
     srv = fake(a.porta_fake, OUT / "scenario-fake.jsonl")
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -370,6 +380,19 @@ def scenario(a) -> dict:
     wall0 = time.time()
     comp: dict[str, dict] = {}
     try:
+        if sb:  # stesso ordine del boot (_attiva): backend e frontend subito, senza attesa
+            env_b = os.environ.copy()
+            env_b.update({"BACKEND_PORT": str(a.porta_sb_back), "SHADOWBROKER_STARTUP_HEAVY_REFRESH_DELAY_S": "1"})
+            env_f = os.environ.copy()
+            env_f.update({"PORT": str(a.porta_sb_front), "HOSTNAME": "127.0.0.1",
+                          "SHADOWBROKER_FRAME_ANCESTORS": "'self' http://localhost:7000 http://127.0.0.1:7000"})
+            fe_cmd = (["node", "node_modules/next/dist/bin/next", "start"] if a.sb_front_cmd == "node"
+                      else ["npm.cmd", "run", "start"])
+            comp["sb-backend"] = {"p": _spawn("sb-backend", [str(ROOT_PRINCIPALE / "shadowbroker/backend/venv/Scripts/python.exe"),
+                                                           "main.py"], str(Path(a.sb_backend_dir)), env_b),
+                                  "spawn": time.perf_counter() - t0}
+            comp["sb-frontend"] = {"p": _spawn("sb-frontend", fe_cmd, str(Path(a.sb_frontend_dir)), env_f),
+                                   "spawn": time.perf_counter() - t0}
         pc = _spawn("chroma", cmd_c, str(ROOT_PRINCIPALE), env_c)
         comp["chroma"] = {"p": pc, "spawn": time.perf_counter() - t0}
         if not a.parallelo:
@@ -379,12 +402,19 @@ def scenario(a) -> dict:
         comp["odysseus"] = {"p": po, "spawn": time.perf_counter() - t0}
         fine = t0 + a.timeout
         while time.perf_counter() < fine:
+            _guardia(a)
             for nome, c in comp.items():
                 if c["p"].poll() is not None:
                     raise SystemExit(f"{nome} uscito con codice {c['p'].returncode} (log {OUT / ('scenario-' + nome + '.log')})")
                 if "pronto" not in c:
-                    ok = pronto_porta(a.porta_chroma) if nome == "chroma" else pronto_http(
-                        f"http://127.0.0.1:{a.porta_odysseus}/api/startup-profile-status", '"ready":true')
+                    if nome == "chroma":
+                        ok = pronto_porta(a.porta_chroma)
+                    elif nome == "sb-backend":
+                        ok = pronto_http(f"http://127.0.0.1:{a.porta_sb_back}/api/health")
+                    elif nome == "sb-frontend":
+                        ok = pronto_porta(a.porta_sb_front)
+                    else:
+                        ok = pronto_http(f"http://127.0.0.1:{a.porta_odysseus}/api/startup-profile-status", '"ready":true')
                     if ok:
                         c["pronto"] = time.perf_counter() - t0
             if all("pronto" in c for c in comp.values()):
@@ -397,9 +427,12 @@ def scenario(a) -> dict:
         t_rip = time.perf_counter()
         while time.perf_counter() - t_rip < a.riposo:
             time.sleep(a.passo)
+            _guardia(a)
             camp.append({n: campione([pid]) for n, pid in radici.items()})
         utili = [c for c in camp if c["odysseus"]["t"] - t_rip >= a.scarto] or camp[-2:]
         res = {"chi": a.chi, "odysseus_dir": str(ody_dir), "parallelo": a.parallelo, "profilo": a.profilo,
+               **({"sb_backend_dir": a.sb_backend_dir, "sb_frontend_dir": a.sb_frontend_dir,
+                   "sb_front_cmd": a.sb_front_cmd} if sb else {}),
                "ram_libera_mb_prima": libera0, "ram_libera_mb_dopo": ram_libera_mb(), "componenti": {}}
         nati: dict = {}
         cmd = cmdlines([x["pid"] for n in comp for x in utili[-1][n]["procs"]], nati)
@@ -563,6 +596,10 @@ def main() -> int:
     sc.add_argument("--env", action="append"); sc.add_argument("--timeout", type=float, default=240)
     sc.add_argument("--riposo", type=float, default=60); sc.add_argument("--passo", type=float, default=5)
     sc.add_argument("--scarto", type=float, default=15)
+    sc.add_argument("--sb-backend-dir"); sc.add_argument("--sb-frontend-dir")  # se dati: stack con ShadowBroker (T20)
+    sc.add_argument("--sb-front-cmd", choices=("npm", "node"), default="npm")
+    sc.add_argument("--porta-sb-back", type=int, default=18000); sc.add_argument("--porta-sb-front", type=int, default=13000)
+    sc.add_argument("--min-libera-mb", type=int, default=0); sc.add_argument("--abort-libera-mb", type=int, default=0)
     sp.add_parser("stato")
     for nome in ("lock", "unlock"):
         s = sp.add_parser(nome); s.add_argument("--chi", required=True)
