@@ -131,13 +131,18 @@ def delta_cpu(c0: dict, c1: dict) -> float:
     return sum(p["cpu_s"] - a[p["pid"]] for p in c1["procs"] if p["pid"] in a)
 
 
-def cmdlines(pids: list[int]) -> dict[int, str]:
-    """Riga di comando (troncata) dei pid dati, una chiamata CIM; serve a capire quale figlio e' quale."""
+def cmdlines(pids: list[int], nati: dict | None = None) -> dict[int, str]:
+    """Riga di comando (troncata) dei pid dati, una chiamata CIM; serve a capire quale figlio e' quale.
+    Se `nati` e' un dict ci scrive pid -> secondi epoch di creazione (per la linea del tempo dei figli)."""
     try:
         out = subprocess.run(["powershell", "-NoProfile", "-Command",
-                              "Get-CimInstance Win32_Process | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress"],
+                              "Get-CimInstance Win32_Process | Select-Object ProcessId,CommandLine,"
+                              "@{n='N';e={([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds()}} | ConvertTo-Json -Compress"],
                              capture_output=True, text=True, timeout=60).stdout
-        return {r["ProcessId"]: (r["CommandLine"] or "")[:160] for r in json.loads(out) if r["ProcessId"] in pids}
+        righe = [r for r in json.loads(out) if r["ProcessId"] in pids]
+        if nati is not None:
+            nati.update({r["ProcessId"]: r["N"] / 1000 for r in righe if r.get("N")})
+        return {r["ProcessId"]: (r["CommandLine"] or "")[:160] for r in righe}
     except Exception:
         return {}
 
@@ -239,11 +244,19 @@ def misura_processo(a) -> dict:
                          creationflags=0x08000000 | 0x00000200)
     pid = p.pid
     if mcp:
+        t_tools = []  # secondi alla risposta tools/list, chiesta subito dopo initialize (come mcp_manager)
+
         def _leggi():
             for riga in p.stdout:
                 log.write(riga)
-                if b'"id":1' in riga.replace(b" ", b""):
+                r = riga.replace(b" ", b"")
+                if b'"id":1' in r:
                     ev_mcp.set()
+                    p.stdin.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n'
+                                  b'{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n')
+                    p.stdin.flush()
+                elif b'"id":2' in r:
+                    t_tools.append(round(time.perf_counter() - t0, 2))
         threading.Thread(target=_leggi, daemon=True).start()
         p.stdin.write(b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05",'
                       b'"capabilities":{},"clientInfo":{"name":"banco","version":"0"}}}\n')
@@ -278,6 +291,7 @@ def misura_processo(a) -> dict:
         res = {
             "nome": a.nome, "cmd": cmd, "cwd": a.cwd,
             "t_pronto_s": round(t_pronto, 2),
+            **({"t_tools_list_s": t_tools[0] if t_tools else None} if mcp else {}),
             "ram_priv_mb_al_pronto": al_pronto["priv_mb"],
             "ram_priv_mb_riposo_mediana": round(statistics.median(c["priv_mb"] for c in utili), 1),
             "commit_mb_riposo_mediana": round(statistics.median(c["commit_mb"] for c in utili), 1),
@@ -353,6 +367,7 @@ def scenario(a) -> dict:
              "127.0.0.1", "--port", str(a.porta_odysseus)]
     libera0 = ram_libera_mb()
     t0 = time.perf_counter()
+    wall0 = time.time()
     comp: dict[str, dict] = {}
     try:
         pc = _spawn("chroma", cmd_c, str(ROOT_PRINCIPALE), env_c)
@@ -386,7 +401,8 @@ def scenario(a) -> dict:
         utili = [c for c in camp if c["odysseus"]["t"] - t_rip >= a.scarto] or camp[-2:]
         res = {"chi": a.chi, "odysseus_dir": str(ody_dir), "parallelo": a.parallelo, "profilo": a.profilo,
                "ram_libera_mb_prima": libera0, "ram_libera_mb_dopo": ram_libera_mb(), "componenti": {}}
-        cmd = cmdlines([x["pid"] for n in comp for x in utili[-1][n]["procs"]])
+        nati: dict = {}
+        cmd = cmdlines([x["pid"] for n in comp for x in utili[-1][n]["procs"]], nati)
         for n in comp:
             d_cpu = delta_cpu(utili[0][n], utili[-1][n])
             d_t = utili[-1][n]["t"] - utili[0][n]["t"]
@@ -395,7 +411,8 @@ def scenario(a) -> dict:
                 "ram_priv_mb_riposo_mediana": round(statistics.median(c[n]["priv_mb"] for c in utili), 1),
                 "commit_mb_riposo_mediana": round(statistics.median(c[n]["commit_mb"] for c in utili), 1),
                 "cpu_riposo_pct_di_un_core": round(100 * d_cpu / d_t, 2) if d_t > 0 else None,
-                "processi": [{**{k: x[k] for k in ("pid", "nome", "priv_mb")}, "cmd": cmd.get(x["pid"], "")}
+                "processi": [{**{k: x[k] for k in ("pid", "nome", "priv_mb")}, "cmd": cmd.get(x["pid"], ""),
+                              "nato_s": round(nati[x["pid"]] - wall0, 1) if x["pid"] in nati else None}
                              for x in utili[-1][n]["procs"]]}
         res["ram_priv_mb_totale_riposo"] = round(sum(v["ram_priv_mb_riposo_mediana"] for v in res["componenti"].values()), 1)
         res["richieste_al_finto_modello"] = sum(1 for _ in open(OUT / "scenario-fake.jsonl", encoding="utf-8"))             if (OUT / "scenario-fake.jsonl").exists() else 0
