@@ -107,6 +107,12 @@ def _attendi_porta(porta: int, timeout: float) -> bool:
     return _porta_aperta(porta)
 
 
+def _sb_pronto() -> bool:
+    """Backend ShadowBroker che risponde davvero (/api/health), non solo porta 8000 aperta.
+    Timeout 1,5 s come la lettura dei feed (_feed_sb): SB sotto carico (500-660% di un core in T22) puo' rispondere piano."""
+    return _json_url("http://127.0.0.1:8000/api/health", 1.5) is not None
+
+
 def _spawn(nome: str, comando: list[str], *, cwd: Path, porta: int, env: dict | None = None) -> None:
     global _FASE
     if _porta_aperta(porta):
@@ -124,6 +130,15 @@ def _spawn(nome: str, comando: list[str], *, cwd: Path, porta: int, env: dict | 
 
 def _attiva(profilo: str) -> None:
     global _FASE
+    if profilo in CON_ODY:
+        # Router modelli e Chroma per primi: la build production del frontend SB (fino a 900 s se i
+        # sorgenti sono piu' nuovi di .next) girava prima di loro e li teneva fermi per tutto quel tempo.
+        ls = WORKSPACE / "llama-swap"
+        _spawn("llama-swap", [str(ls / "llama-swap.exe"), "--config", str(ls / "config.yaml"),
+                              "--listen", "127.0.0.1:8012", "--watch-config"], cwd=ls, porta=8012)
+        _spawn("chromadb", [str(WORKSPACE / "chroma-venv" / "Scripts" / "chroma.exe"), "run",
+                            "--host", "127.0.0.1", "--port", "8100", "--path", str(WORKSPACE / "chroma-data")],
+               cwd=WORKSPACE, porta=8100)
     if profilo in CON_SB:
         sb = WORKSPACE / "shadowbroker"
         env_sb = os.environ.copy()
@@ -154,15 +169,12 @@ def _attiva(profilo: str) -> None:
                                stdout=open(LOG_DIR / "startup-sb-build.log", "ab"), stderr=subprocess.STDOUT)
             except Exception as e:
                 _ERRORI["sb-frontend"] = f"build fallita: {e}"
-        _spawn("sb-frontend", ["npm.cmd", "run", "start"], cwd=fe, porta=3000, env=env_fe)
+        # `node ... next start` e' quello che fa `npm run start` ("start": "next start"), senza i 4 processi
+        # di cmd/npm davanti: misurato 70,3 -> 46,4 MB privati (VETRINA, T17), albero ucciso intero da
+        # _kill_porta (AVVIO, T20: 1 processo, 0 orfani). Stessa porta 3000 di default, stesso cwd.
+        _spawn("sb-frontend", ["node", "node_modules/next/dist/bin/next", "start"], cwd=fe, porta=3000, env=env_fe)
 
     if profilo in CON_ODY:
-        ls = WORKSPACE / "llama-swap"
-        _spawn("llama-swap", [str(ls / "llama-swap.exe"), "--config", str(ls / "config.yaml"),
-                              "--listen", "127.0.0.1:8012", "--watch-config"], cwd=ls, porta=8012)
-        _spawn("chromadb", [str(WORKSPACE / "chroma-venv" / "Scripts" / "chroma.exe"), "run",
-                            "--host", "127.0.0.1", "--port", "8100", "--path", str(WORKSPACE / "chroma-data")],
-               cwd=WORKSPACE, porta=8100)
         _attendi_porta(8012, 45)
         _attendi_porta(8100, 90)
         if profilo == P_FULL:
@@ -414,7 +426,7 @@ def stato() -> dict:
     comp: list[dict] = []
     if p in CON_SB:
         comp += [
-            _c("sb-backend", "ShadowBroker backend", _porta_aperta(8000)),
+            _c("sb-backend", "ShadowBroker backend", _sb_pronto()),
             _c("sb-frontend", "Interfaccia e mappa", _porta_aperta(3000),
                "build production in corso…" if fase == "sb-build" else ""),
             _c("fast-intelligence", "Voli, navi e SIGINT", _feed_sb("commercial_flights", "military_flights", "ships", "sigint")),

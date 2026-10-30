@@ -206,6 +206,10 @@
   var dalLoad = {};           // id componente -> istante in cui lo vediamo "in caricamento"
   var timerConto = null, restano = 0, urlConto = '';
   var SECONDI_CONTO = 5;
+  // Secondi oltre i quali un componente in caricamento e' "piu' lento del solito". Odysseus (porta + warmup RAG/MCP)
+  // impiega 73-116 s dal proprio avvio con ShadowBroker acceso (AVVIO, T22, 6 corse stack vero): a 60 s il messaggio
+  // scattava su ogni avvio normale. Gli altri restano a 60 s (SB health 6-26 s, ponte voce 3-6 s, PocketTTS 9-40 s).
+  var SOGLIA_LENTO = { 'odysseus': 150, 'odysseus-warmup': 150 }, SOGLIA_LENTO_DEF = 60;
 
   function abilitaProfili(vero) {
     Array.prototype.forEach.call(profili.querySelectorAll('.p'), function (x) { x.disabled = !vero; });
@@ -274,7 +278,7 @@
         if (!dalLoad[c.id]) dalLoad[c.id] = ora;
         var sec = Math.round((ora - dalLoad[c.id]) / 1000);
         dt = (c.detail || 'caricamento…') + ' ' + sec + ' s';
-        if (sec >= 60 && !lento) lento = c;
+        if (sec >= (SOGLIA_LENTO[c.id] || SOGLIA_LENTO_DEF) && !lento) lento = c;
       }
       li.querySelector('.dt').textContent = dt;
       comp.appendChild(li);
