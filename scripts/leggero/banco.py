@@ -348,6 +348,17 @@ def _guardia(a) -> None:
         raise SystemExit(f"RAM libera sotto {soglia} MB: scenario abortito")
 
 
+def _sonda(nome: str, a) -> bool:
+    """Un giro di sonda del pronto di un componente dello scenario."""
+    if nome == "chroma":
+        return pronto_porta(a.porta_chroma)
+    if nome == "sb-backend":
+        return pronto_http(f"http://127.0.0.1:{a.porta_sb_back}/api/health")
+    if nome == "sb-frontend":
+        return pronto_porta(a.porta_sb_front)
+    return pronto_http(f"http://127.0.0.1:{a.porta_odysseus}/api/startup-profile-status", '"ready":true')
+
+
 def scenario(a) -> dict:
     """Chroma + Odysseus (profilo vergilius-chat) su porte di prova, finto modello in-process.
     Ordine come il boot: chroma, attesa porta, poi Odysseus. --parallelo: Odysseus subito dopo chroma, senza attesa."""
@@ -396,8 +407,21 @@ def scenario(a) -> dict:
         pc = _spawn("chroma", cmd_c, str(ROOT_PRINCIPALE), env_c)
         comp["chroma"] = {"p": pc, "spawn": time.perf_counter() - t0}
         if not a.parallelo:
-            while not pronto_porta(a.porta_chroma) and time.perf_counter() - t0 < 90 and pc.poll() is None:
+            # insieme (boot di oggi): Odysseus dopo la porta di Chroma. dopo: Odysseus solo quando anche SB e' pronto.
+            attesa = ("chroma", "sb-backend", "sb-frontend") if sb and a.sequenza == "dopo" else ("chroma",)
+            while time.perf_counter() - t0 < 90:
+                _guardia(a)
+                for nome, c in comp.items():  # sonda tutti gia' qui: il pronto di SB non e' piu censurato dall'attesa di Chroma
+                    if c["p"].poll() is not None:
+                        raise SystemExit(f"{nome} uscito con codice {c['p'].returncode} (log {OUT / ('scenario-' + nome + '.log')})")
+                    if "pronto" not in c and _sonda(nome, a):
+                        c["pronto"] = time.perf_counter() - t0
+                if all("pronto" in comp[n] for n in attesa):
+                    break
                 time.sleep(0.25)
+            else:
+                if a.sequenza == "dopo":
+                    raise SystemExit("scenario: SB/Chroma non pronti in 90 s prima di Odysseus")
         po = _spawn("odysseus", cmd_o, str(ody_dir), env_o)
         comp["odysseus"] = {"p": po, "spawn": time.perf_counter() - t0}
         fine = t0 + a.timeout
@@ -406,17 +430,8 @@ def scenario(a) -> dict:
             for nome, c in comp.items():
                 if c["p"].poll() is not None:
                     raise SystemExit(f"{nome} uscito con codice {c['p'].returncode} (log {OUT / ('scenario-' + nome + '.log')})")
-                if "pronto" not in c:
-                    if nome == "chroma":
-                        ok = pronto_porta(a.porta_chroma)
-                    elif nome == "sb-backend":
-                        ok = pronto_http(f"http://127.0.0.1:{a.porta_sb_back}/api/health")
-                    elif nome == "sb-frontend":
-                        ok = pronto_porta(a.porta_sb_front)
-                    else:
-                        ok = pronto_http(f"http://127.0.0.1:{a.porta_odysseus}/api/startup-profile-status", '"ready":true')
-                    if ok:
-                        c["pronto"] = time.perf_counter() - t0
+                if "pronto" not in c and _sonda(nome, a):
+                    c["pronto"] = time.perf_counter() - t0
             if all("pronto" in c for c in comp.values()):
                 break
             time.sleep(0.1)
@@ -431,6 +446,7 @@ def scenario(a) -> dict:
             camp.append({n: campione([pid]) for n, pid in radici.items()})
         utili = [c for c in camp if c["odysseus"]["t"] - t_rip >= a.scarto] or camp[-2:]
         res = {"chi": a.chi, "odysseus_dir": str(ody_dir), "parallelo": a.parallelo, "profilo": a.profilo,
+               "sequenza": a.sequenza, "t_tutto_pronto_s": round(max(c["pronto"] for c in comp.values()), 2),
                **({"sb_backend_dir": a.sb_backend_dir, "sb_frontend_dir": a.sb_frontend_dir,
                    "sb_front_cmd": a.sb_front_cmd} if sb else {}),
                "ram_libera_mb_prima": libera0, "ram_libera_mb_dopo": ram_libera_mb(), "componenti": {}}
@@ -599,6 +615,7 @@ def main() -> int:
     sc.add_argument("--sb-backend-dir"); sc.add_argument("--sb-frontend-dir")  # se dati: stack con ShadowBroker (T20)
     sc.add_argument("--sb-front-cmd", choices=("npm", "node"), default="npm")
     sc.add_argument("--porta-sb-back", type=int, default=18000); sc.add_argument("--porta-sb-front", type=int, default=13000)
+    sc.add_argument("--sequenza", choices=("insieme", "dopo"), default="insieme")  # dopo: Odysseus dopo SB+Chroma pronti
     sc.add_argument("--min-libera-mb", type=int, default=0); sc.add_argument("--abort-libera-mb", type=int, default=0)
     sp.add_parser("stato")
     for nome in ("lock", "unlock"):
