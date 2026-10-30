@@ -395,6 +395,8 @@ def _ciclo_trim() -> None:
     while True:
         time.sleep(_TRIM_OGNI_S)
         try:
+            if not _porta_aperta(8012):  # llama-swap spento: niente llama-server, niente spawn di tasklist
+                continue
             for pid in _pid_llama_gpu():
                 if _ws_mb(pid) > _TRIM_SOGLIA_MB:
                     _trim_ws(pid)

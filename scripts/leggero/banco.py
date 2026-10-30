@@ -90,6 +90,12 @@ def albero(radici: list[int], procs: dict[int, tuple[int, str]] | None = None) -
 
 def ram_cpu(pid: int) -> tuple[float, float, float] | None:
     """(working set privato MB, working set MB, CPU secondi) o None se non apribile."""
+    r = _ram_cpu_commit(pid)
+    return r[:3] if r else None
+
+
+def _ram_cpu_commit(pid: int) -> tuple[float, float, float, float] | None:
+    """Come ram_cpu + commit privato MB (PrivateUsage): non cala se Windows trimma il working set sotto pressione."""
     h = _k.OpenProcess(_PQI | _PVM_READ, False, pid)
     if not h:
         return None
@@ -101,7 +107,7 @@ def ram_cpu(pid: int) -> tuple[float, float, float] | None:
         ft = [w.FILETIME() for _ in range(4)]
         _k.GetProcessTimes(h, *[ctypes.byref(f) for f in ft])
         t = sum((f.dwHighDateTime << 32 | f.dwLowDateTime) for f in ft[2:]) / 1e7
-        return m.PrivateWorkingSetSize / 2 ** 20, m.WorkingSetSize / 2 ** 20, t
+        return m.PrivateWorkingSetSize / 2 ** 20, m.WorkingSetSize / 2 ** 20, t, m.PrivateUsage / 2 ** 20
     finally:
         _k.CloseHandle(h)
 
@@ -110,13 +116,19 @@ def campione(radici: list[int]) -> dict:
     procs = tutti_processi()
     righe = []
     for pid in albero(radici, procs):
-        r = ram_cpu(pid)
+        r = _ram_cpu_commit(pid)
         if r:
             righe.append({"pid": pid, "nome": procs[pid][1], "priv_mb": round(r[0], 1), "ws_mb": round(r[1], 1),
-                          "cpu_s": round(r[2], 2)})
+                          "cpu_s": round(r[2], 2), "commit_mb": round(r[3], 1)})
     return {"t": time.perf_counter(), "priv_mb": round(sum(x["priv_mb"] for x in righe), 1),
             "ws_mb": round(sum(x["ws_mb"] for x in righe), 1), "cpu_s": sum(x["cpu_s"] for x in righe),
-            "procs": righe}
+            "commit_mb": round(sum(x["commit_mb"] for x in righe), 1), "procs": righe}
+
+
+def delta_cpu(c0: dict, c1: dict) -> float:
+    """CPU fra due campioni solo dei pid presenti in entrambi: un figlio morto o nato nel riposo non falsa il dato."""
+    a = {p["pid"]: p["cpu_s"] for p in c0["procs"]}
+    return sum(p["cpu_s"] - a[p["pid"]] for p in c1["procs"] if p["pid"] in a)
 
 
 def cmdlines(pids: list[int]) -> dict[int, str]:
@@ -161,7 +173,12 @@ def lock(chi: str, pid: int = 0) -> bool:
             raise SystemExit(f"banco.lock tenuto da {d.get('chi')} dalle {d.get('ts')}: aspetta il suo task BANCO")
         if mio:
             return False
-    LOCK.write_text(json.dumps({"chi": chi, "pid": pid, "ts": time.strftime("%H:%M:%S")}), encoding="utf-8")
+        LOCK.unlink(missing_ok=True)  # scaduto: il suo pid e' morto
+    try:
+        with open(LOCK, "x", encoding="utf-8") as f:  # "x" = atomico: due take insieme, vince uno solo
+            f.write(json.dumps({"chi": chi, "pid": pid, "ts": time.strftime("%H:%M:%S")}))
+    except FileExistsError:
+        raise SystemExit("banco.lock appena preso da un altro: aspetta il suo task BANCO")
     return True
 
 
@@ -255,7 +272,7 @@ def misura_processo(a) -> dict:
             camp.append(campione([pid]))
             picco = max(picco, camp[-1]["priv_mb"])
         utili = [c for c in camp if c["t"] - t_rip >= a.scarto] or camp[-2:]
-        d_cpu = utili[-1]["cpu_s"] - utili[0]["cpu_s"]
+        d_cpu = delta_cpu(utili[0], utili[-1])
         d_t = utili[-1]["t"] - utili[0]["t"]
         cm = cmdlines([x["pid"] for x in utili[-1]["procs"]])
         res = {
@@ -263,6 +280,7 @@ def misura_processo(a) -> dict:
             "t_pronto_s": round(t_pronto, 2),
             "ram_priv_mb_al_pronto": al_pronto["priv_mb"],
             "ram_priv_mb_riposo_mediana": round(statistics.median(c["priv_mb"] for c in utili), 1),
+            "commit_mb_riposo_mediana": round(statistics.median(c["commit_mb"] for c in utili), 1),
             "ram_priv_mb_picco": round(picco, 1),
             "ws_mb_riposo": utili[-1]["ws_mb"],
             "cpu_riposo_pct_di_un_core": round(100 * d_cpu / d_t, 2) if d_t > 0 else None,
@@ -370,11 +388,12 @@ def scenario(a) -> dict:
                "ram_libera_mb_prima": libera0, "ram_libera_mb_dopo": ram_libera_mb(), "componenti": {}}
         cmd = cmdlines([x["pid"] for n in comp for x in utili[-1][n]["procs"]])
         for n in comp:
-            d_cpu = utili[-1][n]["cpu_s"] - utili[0][n]["cpu_s"]
+            d_cpu = delta_cpu(utili[0][n], utili[-1][n])
             d_t = utili[-1][n]["t"] - utili[0][n]["t"]
             res["componenti"][n] = {
                 "t_spawn_s": round(comp[n]["spawn"], 2), "t_pronto_s": round(comp[n]["pronto"], 2),
                 "ram_priv_mb_riposo_mediana": round(statistics.median(c[n]["priv_mb"] for c in utili), 1),
+                "commit_mb_riposo_mediana": round(statistics.median(c[n]["commit_mb"] for c in utili), 1),
                 "cpu_riposo_pct_di_un_core": round(100 * d_cpu / d_t, 2) if d_t > 0 else None,
                 "processi": [{**{k: x[k] for k in ("pid", "nome", "priv_mb")}, "cmd": cmd.get(x["pid"], "")}
                              for x in utili[-1][n]["procs"]]}
