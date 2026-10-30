@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -106,6 +107,12 @@ def _attendi_porta(porta: int, timeout: float) -> bool:
     return _porta_aperta(porta)
 
 
+def _sb_pronto() -> bool:
+    """Backend ShadowBroker che risponde davvero (/api/health), non solo porta 8000 aperta.
+    Timeout 1,5 s come la lettura dei feed (_feed_sb): SB sotto carico (500-660% di un core in T22) puo' rispondere piano."""
+    return _json_url("http://127.0.0.1:8000/api/health", 1.5) is not None
+
+
 def _spawn(nome: str, comando: list[str], *, cwd: Path, porta: int, env: dict | None = None) -> None:
     global _FASE
     if _porta_aperta(porta):
@@ -123,6 +130,15 @@ def _spawn(nome: str, comando: list[str], *, cwd: Path, porta: int, env: dict | 
 
 def _attiva(profilo: str) -> None:
     global _FASE
+    if profilo in CON_ODY:
+        # Router modelli e Chroma per primi: la build production del frontend SB (fino a 900 s se i
+        # sorgenti sono piu' nuovi di .next) girava prima di loro e li teneva fermi per tutto quel tempo.
+        ls = WORKSPACE / "llama-swap"
+        _spawn("llama-swap", [str(ls / "llama-swap.exe"), "--config", str(ls / "config.yaml"),
+                              "--listen", "127.0.0.1:8012", "--watch-config"], cwd=ls, porta=8012)
+        _spawn("chromadb", [str(WORKSPACE / "chroma-venv" / "Scripts" / "chroma.exe"), "run",
+                            "--host", "127.0.0.1", "--port", "8100", "--path", str(WORKSPACE / "chroma-data")],
+               cwd=WORKSPACE, porta=8100)
     if profilo in CON_SB:
         sb = WORKSPACE / "shadowbroker"
         env_sb = os.environ.copy()
@@ -153,15 +169,12 @@ def _attiva(profilo: str) -> None:
                                stdout=open(LOG_DIR / "startup-sb-build.log", "ab"), stderr=subprocess.STDOUT)
             except Exception as e:
                 _ERRORI["sb-frontend"] = f"build fallita: {e}"
-        _spawn("sb-frontend", ["npm.cmd", "run", "start"], cwd=fe, porta=3000, env=env_fe)
+        # `node ... next start` e' quello che fa `npm run start` ("start": "next start"), senza i 4 processi
+        # di cmd/npm davanti: misurato 70,3 -> 46,4 MB privati (VETRINA, T17), albero ucciso intero da
+        # _kill_porta (AVVIO, T20: 1 processo, 0 orfani). Stessa porta 3000 di default, stesso cwd.
+        _spawn("sb-frontend", ["node", "node_modules/next/dist/bin/next", "start"], cwd=fe, porta=3000, env=env_fe)
 
     if profilo in CON_ODY:
-        ls = WORKSPACE / "llama-swap"
-        _spawn("llama-swap", [str(ls / "llama-swap.exe"), "--config", str(ls / "config.yaml"),
-                              "--listen", "127.0.0.1:8012", "--watch-config"], cwd=ls, porta=8012)
-        _spawn("chromadb", [str(WORKSPACE / "chroma-venv" / "Scripts" / "chroma.exe"), "run",
-                            "--host", "127.0.0.1", "--port", "8100", "--path", str(WORKSPACE / "chroma-data")],
-               cwd=WORKSPACE, porta=8100)
         _attendi_porta(8012, 45)
         _attendi_porta(8100, 90)
         if profilo == P_FULL:
@@ -326,31 +339,41 @@ def _c(cid: str, label: str, pronto: bool, detail: str = "") -> dict:
 # paginano Chrome/VS Code, non lei). Un SetProcessWorkingSetSize(-1,-1) la
 # sposta in standby: RAM disponibile da 1,5 a 6,4 GB, velocita' invariata
 # (tg 33 -> 40 tok/s, pp uguale). Si applica SOLO ai processi con
-# --n-gpu-layers 999 (Ling, QwenPaw...): Holo gira su CPU e i suoi pesi li usa.
+# tutti i layer in GPU (-ngl >= 99): i modelli con layer su CPU i loro pesi li usano.
 # ---------------------------------------------------------------------------
 _TRIM_OGNI_S = 30
 _TRIM_SOGLIA_MB = 1500
 
 
-def _pid_llama_gpu() -> list[int]:
-    """PID dei llama-server.exe con tutti i layer in GPU (riga di comando)."""
+_GPU_PID: dict[int, bool] = {}  # pid -> tutti i layer in GPU; la riga di comando si legge una volta per pid
+
+
+def _ngl(riga: str) -> int:
+    m = re.search(r"(?:-ngl|--n-gpu-layers|--gpu-layers)[ =](\d+)", riga)
+    return int(m.group(1)) if m else 0
+
+
+def _pid_llama_gpu(nome: str = "llama-server.exe") -> list[int]:
+    """PID dei llama-server.exe con tutti i layer in GPU (-ngl >= 99: llama-swap usa 99, 19 e' parziale).
+    wmic non esiste piu' su Windows 11 25H2 e il filtro cercava 999: il trim non scattava mai."""
     if os.name != "nt":
         return []
     try:
-        out = subprocess.run(
-            ["wmic", "process", "where", "name='llama-server.exe'", "get", "processid,commandline", "/format:csv"],
-            capture_output=True, text=True, timeout=10, creationflags=0x08000000).stdout
+        out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {nome}", "/FO", "CSV", "/NH"],
+                             capture_output=True, text=True, timeout=10, creationflags=0x08000000).stdout
+        vivi = {int(r.split('","')[1]) for r in out.splitlines() if r.startswith('"')}
+        for pid in list(_GPU_PID):
+            if pid not in vivi:
+                del _GPU_PID[pid]
+        for pid in vivi - set(_GPU_PID):
+            riga = subprocess.run(
+                ["powershell", "-NoProfile", "-Command",
+                 f"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine"],
+                capture_output=True, text=True, timeout=20, creationflags=0x08000000).stdout
+            _GPU_PID[pid] = _ngl(riga) >= 99
     except Exception:
         return []
-    pids = []
-    for riga in out.splitlines():
-        if "llama-server" not in riga or "--n-gpu-layers 999" not in riga and "-ngl 999" not in riga:
-            continue
-        try:
-            pids.append(int(riga.strip().split(",")[-1]))
-        except ValueError:
-            pass
-    return pids
+    return [p for p in vivi if _GPU_PID.get(p)]
 
 
 def _ws_mb(pid: int) -> float:
@@ -384,6 +407,8 @@ def _ciclo_trim() -> None:
     while True:
         time.sleep(_TRIM_OGNI_S)
         try:
+            if not _porta_aperta(8012):  # llama-swap spento: niente llama-server, niente spawn di tasklist
+                continue
             for pid in _pid_llama_gpu():
                 if _ws_mb(pid) > _TRIM_SOGLIA_MB:
                     _trim_ws(pid)
@@ -401,7 +426,7 @@ def stato() -> dict:
     comp: list[dict] = []
     if p in CON_SB:
         comp += [
-            _c("sb-backend", "ShadowBroker backend", _porta_aperta(8000)),
+            _c("sb-backend", "ShadowBroker backend", _sb_pronto()),
             _c("sb-frontend", "Interfaccia e mappa", _porta_aperta(3000),
                "build production in corso…" if fase == "sb-build" else ""),
             _c("fast-intelligence", "Voli, navi e SIGINT", _feed_sb("commercial_flights", "military_flights", "ships", "sigint")),
