@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -326,31 +327,41 @@ def _c(cid: str, label: str, pronto: bool, detail: str = "") -> dict:
 # paginano Chrome/VS Code, non lei). Un SetProcessWorkingSetSize(-1,-1) la
 # sposta in standby: RAM disponibile da 1,5 a 6,4 GB, velocita' invariata
 # (tg 33 -> 40 tok/s, pp uguale). Si applica SOLO ai processi con
-# --n-gpu-layers 999 (Ling, QwenPaw...): Holo gira su CPU e i suoi pesi li usa.
+# tutti i layer in GPU (-ngl >= 99): i modelli con layer su CPU i loro pesi li usano.
 # ---------------------------------------------------------------------------
 _TRIM_OGNI_S = 30
 _TRIM_SOGLIA_MB = 1500
 
 
-def _pid_llama_gpu() -> list[int]:
-    """PID dei llama-server.exe con tutti i layer in GPU (riga di comando)."""
+_GPU_PID: dict[int, bool] = {}  # pid -> tutti i layer in GPU; la riga di comando si legge una volta per pid
+
+
+def _ngl(riga: str) -> int:
+    m = re.search(r"(?:-ngl|--n-gpu-layers|--gpu-layers)[ =](\d+)", riga)
+    return int(m.group(1)) if m else 0
+
+
+def _pid_llama_gpu(nome: str = "llama-server.exe") -> list[int]:
+    """PID dei llama-server.exe con tutti i layer in GPU (-ngl >= 99: llama-swap usa 99, 19 e' parziale).
+    wmic non esiste piu' su Windows 11 25H2 e il filtro cercava 999: il trim non scattava mai."""
     if os.name != "nt":
         return []
     try:
-        out = subprocess.run(
-            ["wmic", "process", "where", "name='llama-server.exe'", "get", "processid,commandline", "/format:csv"],
-            capture_output=True, text=True, timeout=10, creationflags=0x08000000).stdout
+        out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {nome}", "/FO", "CSV", "/NH"],
+                             capture_output=True, text=True, timeout=10, creationflags=0x08000000).stdout
+        vivi = {int(r.split('","')[1]) for r in out.splitlines() if r.startswith('"')}
+        for pid in list(_GPU_PID):
+            if pid not in vivi:
+                del _GPU_PID[pid]
+        for pid in vivi - set(_GPU_PID):
+            riga = subprocess.run(
+                ["powershell", "-NoProfile", "-Command",
+                 f"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine"],
+                capture_output=True, text=True, timeout=20, creationflags=0x08000000).stdout
+            _GPU_PID[pid] = _ngl(riga) >= 99
     except Exception:
         return []
-    pids = []
-    for riga in out.splitlines():
-        if "llama-server" not in riga or "--n-gpu-layers 999" not in riga and "-ngl 999" not in riga:
-            continue
-        try:
-            pids.append(int(riga.strip().split(",")[-1]))
-        except ValueError:
-            pass
-    return pids
+    return [p for p in vivi if _GPU_PID.get(p)]
 
 
 def _ws_mb(pid: int) -> float:
