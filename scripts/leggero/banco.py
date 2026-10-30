@@ -119,6 +119,17 @@ def campione(radici: list[int]) -> dict:
             "procs": righe}
 
 
+def cmdlines(pids: list[int]) -> dict[int, str]:
+    """Riga di comando (troncata) dei pid dati, una chiamata CIM; serve a capire quale figlio e' quale."""
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command",
+                              "Get-CimInstance Win32_Process | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress"],
+                             capture_output=True, text=True, timeout=60).stdout
+        return {r["ProcessId"]: (r["CommandLine"] or "")[:160] for r in json.loads(out) if r["ProcessId"] in pids}
+    except Exception:
+        return {}
+
+
 class _MSE(ctypes.Structure):
     _fields_ = [("dwLength", w.DWORD), ("dwMemoryLoad", w.DWORD)] + [(n, ctypes.c_ulonglong) for n in (
         "ullTotalPhys", "ullAvailPhys", "ullTotalPageFile", "ullAvailPageFile", "ullTotalVirtual",
@@ -204,9 +215,22 @@ def misura_processo(a) -> dict:
     log = open(OUT / f"{a.nome}.log", "wb")
     libera0 = ram_libera_mb()
     t0 = time.perf_counter()
-    p = subprocess.Popen(cmd, cwd=a.cwd, env=env, stdout=log, stderr=subprocess.STDOUT,
+    mcp = ev_mcp = None
+    if a.pronto_mcp:  # server MCP stdio: pronto = risposta a initialize (come fa Odysseus)
+        mcp, ev_mcp = subprocess.PIPE, threading.Event()
+    p = subprocess.Popen(cmd, cwd=a.cwd, env=env, stdin=mcp, stdout=mcp or log, stderr=log if mcp else subprocess.STDOUT,
                          creationflags=0x08000000 | 0x00000200)
     pid = p.pid
+    if mcp:
+        def _leggi():
+            for riga in p.stdout:
+                log.write(riga)
+                if b'"id":1' in riga.replace(b" ", b""):
+                    ev_mcp.set()
+        threading.Thread(target=_leggi, daemon=True).start()
+        p.stdin.write(b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05",'
+                      b'"capabilities":{},"clientInfo":{"name":"banco","version":"0"}}}\n')
+        p.stdin.flush()
     picco = 0.0
     t_pronto = None
     fine = t0 + a.timeout
@@ -215,7 +239,7 @@ def misura_processo(a) -> dict:
             if p.poll() is not None:
                 raise SystemExit(f"{a.nome}: uscito con codice {p.returncode} prima del pronto (log {OUT / (a.nome + '.log')})")
             picco = max(picco, campione([pid])["priv_mb"])
-            ok = pronto_http(a.pronto_url, a.pronto_testo) if a.pronto_url else pronto_porta(a.pronto_porta)
+            ok = ev_mcp.is_set() if mcp else pronto_http(a.pronto_url, a.pronto_testo) if a.pronto_url else pronto_porta(a.pronto_porta)
             if ok:
                 t_pronto = time.perf_counter() - t0
                 break
@@ -233,6 +257,7 @@ def misura_processo(a) -> dict:
         utili = [c for c in camp if c["t"] - t_rip >= a.scarto] or camp[-2:]
         d_cpu = utili[-1]["cpu_s"] - utili[0]["cpu_s"]
         d_t = utili[-1]["t"] - utili[0]["t"]
+        cm = cmdlines([x["pid"] for x in utili[-1]["procs"]])
         res = {
             "nome": a.nome, "cmd": cmd, "cwd": a.cwd,
             "t_pronto_s": round(t_pronto, 2),
@@ -242,7 +267,8 @@ def misura_processo(a) -> dict:
             "ws_mb_riposo": utili[-1]["ws_mb"],
             "cpu_riposo_pct_di_un_core": round(100 * d_cpu / d_t, 2) if d_t > 0 else None,
             "finestra_riposo_s": round(d_t, 1),
-            "processi": [{k: x[k] for k in ("pid", "nome", "priv_mb")} for x in utili[-1]["procs"]],
+            "processi": [{**{k: x[k] for k in ("pid", "nome", "priv_mb")}, "cmd": cm.get(x["pid"], "")}
+                         for x in utili[-1]["procs"]],
             "ram_libera_mb_prima": libera0, "ram_libera_mb_dopo": ram_libera_mb(),
         }
     finally:
@@ -342,6 +368,7 @@ def scenario(a) -> dict:
         utili = [c for c in camp if c["odysseus"]["t"] - t_rip >= a.scarto] or camp[-2:]
         res = {"chi": a.chi, "odysseus_dir": str(ody_dir), "parallelo": a.parallelo, "profilo": a.profilo,
                "ram_libera_mb_prima": libera0, "ram_libera_mb_dopo": ram_libera_mb(), "componenti": {}}
+        cmd = cmdlines([x["pid"] for n in comp for x in utili[-1][n]["procs"]])
         for n in comp:
             d_cpu = utili[-1][n]["cpu_s"] - utili[0][n]["cpu_s"]
             d_t = utili[-1][n]["t"] - utili[0][n]["t"]
@@ -349,7 +376,8 @@ def scenario(a) -> dict:
                 "t_spawn_s": round(comp[n]["spawn"], 2), "t_pronto_s": round(comp[n]["pronto"], 2),
                 "ram_priv_mb_riposo_mediana": round(statistics.median(c[n]["priv_mb"] for c in utili), 1),
                 "cpu_riposo_pct_di_un_core": round(100 * d_cpu / d_t, 2) if d_t > 0 else None,
-                "processi": [{k: x[k] for k in ("pid", "nome", "priv_mb")} for x in utili[-1][n]["procs"]]}
+                "processi": [{**{k: x[k] for k in ("pid", "nome", "priv_mb")}, "cmd": cmd.get(x["pid"], "")}
+                             for x in utili[-1][n]["procs"]]}
         res["ram_priv_mb_totale_riposo"] = round(sum(v["ram_priv_mb_riposo_mediana"] for v in res["componenti"].values()), 1)
         res["richieste_al_finto_modello"] = sum(1 for _ in open(OUT / "scenario-fake.jsonl", encoding="utf-8"))             if (OUT / "scenario-fake.jsonl").exists() else 0
         return res
@@ -485,6 +513,7 @@ def main() -> int:
     m.add_argument("--cwd", required=True); m.add_argument("--env", action="append", help="K=V, ripetibile")
     g = m.add_mutually_exclusive_group(required=True)
     g.add_argument("--pronto-url"); g.add_argument("--pronto-porta", type=int)
+    g.add_argument("--pronto-mcp", action="store_true", help="server MCP stdio: pronto alla risposta di initialize")
     m.add_argument("--pronto-testo", help="testo che la risposta deve contenere (es. '\"ready\": true')")
     m.add_argument("--timeout", type=float, default=180); m.add_argument("--riposo", type=float, default=60)
     m.add_argument("--passo", type=float, default=5); m.add_argument("--scarto", type=float, default=15)
