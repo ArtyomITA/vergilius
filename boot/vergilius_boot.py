@@ -251,7 +251,7 @@ def _cambia(da: str | None, a: str) -> None:
         for p in _PORTE_ODY: _kill_porta(p)   # riparte con il nuovo ODYSSEUS_STARTUP_PROFILE
     else:
         for p in _PORTE_ODY: _kill_porta(p)
-        _kill_porta(8012); _kill_porta(8100); _kill_porta(8095)
+        _kill_porta(8012); _kill_porta(8100)
     time.sleep(1.5)
     _attiva(a)
 

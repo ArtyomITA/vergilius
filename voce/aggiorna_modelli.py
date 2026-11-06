@@ -2,7 +2,7 @@ import json, os, sys
 sys.path.insert(0, r"d:\assistenteeee\odysseus"); os.chdir(r"d:\assistenteeee\odysseus")
 from core.database import SessionLocal, ModelEndpoint
 
-MODELLI = ["qwenpaw", "qwenpaw-vista", "heretic", "heretic-vista"]
+MODELLI = ["lfm", "lfm3-voce"]  # dal 6 nov 2026: 1C unico modello
 
 db = SessionLocal()
 ep = db.query(ModelEndpoint).filter(ModelEndpoint.base_url == "http://127.0.0.1:8012/v1").first()
@@ -20,13 +20,13 @@ path = os.path.join(r"d:\assistenteeee\odysseus", "data", "settings.json")
 with open(path, encoding="utf-8") as f:
     s = json.load(f)
 s["default_endpoint_id"] = eid
-s["default_model"] = "heretic"
+s["default_model"] = "lfm"
 s["utility_endpoint_id"] = eid
-s["utility_model"] = "qwenpaw"
-s["vision_model"] = "heretic-vista"
+s["utility_model"] = "lfm"
+s["vision_model"] = "lfm"
 s["vision_enabled"] = True
 tmp = path + ".tmp"
 with open(tmp, "w", encoding="utf-8") as f:
     json.dump(s, f, indent=2, ensure_ascii=False)
 os.replace(tmp, path)
-print("default_model=heretic, vision_model=heretic-vista, utility=qwenpaw")
+print("default_model=lfm, vision_model=lfm, utility=lfm")

@@ -1,44 +1,33 @@
-r"""Vergilius — scarica i modelli locali (primo avvio).
+r"""Vergilius: scarica i modelli locali (primo avvio).
 
 Vergilius funziona con modelli GGUF che stanno sul tuo disco: non sono nel
 repository (pesano gigabyte) e non vengono mai caricati altrove. Questo script
 li prende da Hugging Face e li mette dove il programma li cerca.
 
-    python scripts/scarica-modelli.py                 il necessario (~4,2 GB)
-    python scripts/scarica-modelli.py --con-heretic   aggiunge il modello senza filtri (QwenPaw 9B)
-    python scripts/scarica-modelli.py --con-lfm-uncensored   aggiunge LFM2.5-2.6B senza filtri
-    python scripts/scarica-modelli.py --elenco        mostra cosa serve e cosa c'è già
+    python scripts/scarica-modelli.py           il necessario (~4,1 GB)
+    python scripts/scarica-modelli.py --elenco  mostra cosa serve e cosa c'e' gia'
 
-Cosa scarica, e perché:
+Cosa scarica, e perche':
 
-  lfm       LFM2.5-2.6B Q8_0 (2,9 GB) + drafter DSpark Q8_0 (0,4 GB) — il cervello.
-            Modello denso ibrido di Liquid AI: sceglie bene gli strumenti, non
-            inventa i dati, e su una scheda vecchia legge il prompt a ~1900 token
-            al secondo. Il drafter accelera la scrittura del 25-70%.
+  lfm       LFM3-VL-2B Q8_0 (1,8 GB) + proiettore visivo F16 (0,4 GB): il modello unico.
+            Dal 6 nov 2026 Vergilius usa un solo modello per tutto: chat, strumenti,
+            occhi (schermo, clic, immagini, video) e decisioni veloci. Io uso LFM3 1C,
+            un fuso fatto da LFM3-1.7B e LFM3-VL-2B: finche' non e' pubblicato, LFM3-VL-2B
+            ha la stessa architettura e lo stesso proiettore e prende il suo posto
+            (in llama-swap/config.yaml metti LFM3-VL-2B-Q8_0.gguf al posto di LFM3-1C-Q8_0.gguf).
             Licenza LFM Open License v1.0 (base Apache 2.0): uso commerciale libero
             sotto i 10 milioni di dollari di ricavi annui. Scaricandolo ne accetti
-            i termini: https://huggingface.co/LiquidAI/LFM2.5-2.6B
+            i termini: https://huggingface.co/LiquidAI/LFM3-VL-2B
 
-  occhi     Holo-3.1-0.8B Q6_K + proiettore (0,9 GB) — la vista. Gira sulla CPU,
-            così non toglie memoria video al cervello. Serve a leggere lo schermo
-            e le immagini.
-
-  voce      Smart Turn v3.2 CPU (9 MB, licenza BSD-2) in asr-models/: capisce dalla
-            voce se hai finito di parlare. Resta spento finché non accendi la leva
+  voce      LFM3-Omni-2B Q8_0 (1,8 GB) + proiettore audio F16 (0,9 GB): la voce, ancora in
+            preparazione (oggi il ponte voce usa Parakeet e PocketTTS). Stessa licenza:
+            https://huggingface.co/LiquidAI/LFM3-Omni-2B
+            Smart Turn v3.2 CPU (9 MB, licenza BSD-2) in asr-models/: capisce dalla
+            voce se hai finito di parlare. Resta spento finche' non accendi la leva
             ASR_SMART_TURN=1; il file si verifica con lo sha256 prima dell'uso.
 
-  lfm-uncensored   LFM2.5-2.6B senza rifiuti (2,9 GB) — facoltativo, lo scegli tu.
-            Stessa base del cervello predefinito, MODIFICATA DA TERZI (SC117, abliterazione):
-            non e' un rilascio di Liquid AI e nessuno l'ha revisionato. Togliere i rifiuti
-            puo' togliere anche la prudenza nel dire «non lo so». Licenza LFM Open License
-            v1.0, come la base: https://huggingface.co/SC117/LFM2.5-2.6B-Uncensored-GGUF
-
-  heretic   QwenPaw-Flash-9B senza filtri (5,2 GB) — facoltativo, lo scegli tu.
-            Modello alternativo per compiti in cui i rifiuti automatici danno
-            fastidio. Vergilius funziona benissimo senza.
-
-Ha bisogno di `huggingface_hub` (pip install huggingface_hub) oppure, se c'è,
-usa aria2c per scaricare più veloce. Riprende un download interrotto.
+Ha bisogno di `huggingface_hub` (pip install huggingface_hub) oppure, se c'e',
+usa aria2c per scaricare piu' veloce. Riprende un download interrotto.
 """
 
 from __future__ import annotations
@@ -51,28 +40,23 @@ from pathlib import Path
 
 RADICE = Path(__file__).resolve().parent.parent
 MODELLI = RADICE / "models"
-VLM = MODELLI / "vlm"
 ASR = RADICE / "asr-models"
 
 # (chiave, repo Hugging Face, file nel repo, cartella locale, GB, a cosa serve)
 CATALOGO = [
-    ("lfm", "LiquidAI/LFM2.5-2.6B-GGUF", "LFM2.5-2.6B-Q8_0.gguf",
-     MODELLI, "LFM2.5-2.6B-Q8_0.gguf", 2.9, "il cervello: chat, strumenti, ragionamento"),
-    ("lfm", "LiquidAI/LFM2.5-2.6B-DSpark-GGUF", "LFM2.5-2.6B-DSpark-Q8_0.gguf",
-     MODELLI, "LFM2.5-2.6B-DSpark-Q8_0.gguf", 0.4, "drafter speculativo, va con LFM"),
-    ("occhi", "mradermacher/Holo-3.1-0.8B-GGUF", "Holo-3.1-0.8B.Q6_K.gguf",
-     VLM, "Holo-3.1-0.8B.Q6_K.gguf", 0.7, "la vista: legge schermo e immagini (CPU)"),
-    ("occhi", "mradermacher/Holo-3.1-0.8B-GGUF", "Holo-3.1-0.8B.mmproj-f16.gguf",
-     VLM, "Holo-3.1-0.8B.mmproj-f16.gguf", 0.2, "proiettore visivo, va con Holo"),
+    ("lfm", "LiquidAI/LFM3-VL-2B-GGUF", "LFM3-VL-2B-Q8_0.gguf",
+     MODELLI, "LFM3-VL-2B-Q8_0.gguf", 1.8, "il modello unico: chat, strumenti, occhi (al posto di 1C)"),
+    ("lfm", "LiquidAI/LFM3-VL-2B-GGUF", "mmproj-LFM3-VL-2B-F16.gguf",
+     MODELLI, "mmproj-LFM3-VL-2B-F16.gguf", 0.4, "proiettore visivo, va con il modello"),
+    ("voce", "LiquidAI/LFM3-Omni-2B-GGUF", "LFM3-Omni-2B-Q8_0.gguf",
+     MODELLI, "LFM3-Omni-2B-Q8_0.gguf", 1.8, "la voce (in preparazione)"),
+    ("voce", "LiquidAI/LFM3-Omni-2B-GGUF", "mmproj-LFM3-Omni-2B-F16.gguf",
+     MODELLI, "mmproj-LFM3-Omni-2B-F16.gguf", 0.9, "proiettore audio, va con la voce"),
     ("voce", "pipecat-ai/smart-turn-v3", "smart-turn-v3.2-cpu.onnx",
      ASR, "smart-turn-v3.2-cpu.onnx", 0.009, "fine turno dalla voce, Smart Turn v3 (leva ASR_SMART_TURN)"),
-    ("lfm-uncensored", "SC117/LFM2.5-2.6B-Uncensored-GGUF", "LFM2.5-2.6B-Uncensored-Q8_0.gguf",
-     MODELLI, "LFM2.5-2.6B-Uncensored-Q8_0.gguf", 2.9, "LFM senza rifiuti, modificato da terzi (facoltativo)"),
-    ("heretic", "mradermacher/QwenPaw-Flash-9B-heretic-i1-GGUF", "QwenPaw-Flash-9B-heretic.i1-Q4_K_M.gguf",
-     MODELLI, "QwenPaw-Flash-9B-heretic-Q4_K_M.gguf", 5.2, "alternativa senza filtri (facoltativo)"),
 ]
 
-FACOLTATIVI = {"heretic", "lfm-uncensored"}
+FACOLTATIVI: set = set()
 
 # Hash atteso dei file che lo dichiarano: dopo il download si controlla, e un file
 # diverso si cancella (voce/fine_turno.py lo ricontrolla comunque al caricamento).
@@ -152,11 +136,9 @@ def _scarica_hf(repo: str, remoto: str, destinazione: Path) -> bool:
     return destinazione.exists()
 
 
-def scarica(con_heretic: bool, con_lfm_uncensored: bool = False) -> int:
+def scarica() -> int:
     ci_sono = presenti()
-    da_fare = [v for v in CATALOGO
-               if v[4] not in ci_sono and (con_heretic or v[0] != "heretic")
-               and (con_lfm_uncensored or v[0] != "lfm-uncensored")]
+    da_fare = [v for v in CATALOGO if v[4] not in ci_sono]
     if not da_fare:
         print("Tutto già presente, niente da scaricare.")
         return 0
@@ -185,16 +167,12 @@ def scarica(con_heretic: bool, con_lfm_uncensored: bool = False) -> int:
 
 def main() -> int:
     p = argparse.ArgumentParser(description="Scarica i modelli locali di Vergilius")
-    p.add_argument("--con-heretic", action="store_true",
-                   help="scarica anche il modello alternativo senza filtri (5,2 GB)")
-    p.add_argument("--con-lfm-uncensored", action="store_true",
-                   help="scarica anche LFM2.5-2.6B senza rifiuti, modificato da terzi (2,9 GB)")
     p.add_argument("--elenco", action="store_true", help="mostra cosa serve e cosa c'è già")
     a = p.parse_args()
     if a.elenco:
         elenco()
         return 0
-    return scarica(a.con_heretic, a.con_lfm_uncensored)
+    return scarica()
 
 
 if __name__ == "__main__":

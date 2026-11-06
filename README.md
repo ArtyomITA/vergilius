@@ -10,9 +10,11 @@ succedendo nel mondo, e un'interfaccia che le tiene insieme. Nessuna chiave API 
 un fornitore di intelligenza artificiale, nessuna conversazione che esce dal computer,
 nessun abbonamento.
 
-È pensato per **macchine modeste**. Il modello predefinito, LFM2.5-2.6B di Liquid AI
-(con drafter speculativo ufficiale DSpark), su una GeForce GTX 1080 del 2016 genera 64
-token al secondo in decodifica, fino a 78-100 con il drafter attivo. Se hai una scheda
+È pensato per **macchine modeste**. Usa un solo modello per tutto: LFM3 1C, un fuso che ho
+fatto da LFM3-1.7B e LFM3-VL-2B di Liquid AI. Scrive, usa gli strumenti, guarda lo schermo e
+le immagini e clicca dove serve. Su una GeForce GTX 1080 del 2016 genera circa 81 token al
+secondo e trova un elemento da cliccare in 2-4 secondi. Il fuso non è ancora pubblicato:
+nel frattempo LFM3-VL-2B prende il suo posto con la stessa configurazione. Se hai una scheda
 con 8 GB di memoria video, Vergilius gira.
 
 ---
@@ -76,7 +78,7 @@ login, e puoi cambiarla dalle impostazioni.
      boot/  ├── pagina dei profili (porta 7001)
             │
             ├── llama-swap ──── llama.cpp ──── il modello sulla GPU
-            │                                  (LFM2.5-2.6B, e la vista su CPU)
+            │                                  (LFM3 1C: testo, strumenti e vista)
             ├── ChromaDB ────── memorie e documenti indicizzati
             │
             ├── odysseus/ ───── l'assistente: chat, strumenti, agente (porta 7000)

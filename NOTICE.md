@@ -36,11 +36,9 @@ diverso basta sostituire la cartella del modello: il programma legge i parametri
 
 | modello | origine | licenza | uso in Vergilius |
 |---|---|---|---|
-| LFM2.5-2.6B | [LiquidAI/LFM2.5-2.6B](https://huggingface.co/LiquidAI/LFM2.5-2.6B), GGUF: [LiquidAI/LFM2.5-2.6B-GGUF](https://huggingface.co/LiquidAI/LFM2.5-2.6B-GGUF) | LFM Open License v1.0 (basata su Apache-2.0; uso commerciale libero sotto 10M USD di ricavi annui) | il modello predefinito, dal 19 set 2026 |
-| LFM2.5-2.6B-DSpark | [LiquidAI/LFM2.5-2.6B-DSpark-GGUF](https://huggingface.co/LiquidAI/LFM2.5-2.6B-DSpark-GGUF) | LFM Open License v1.0 | drafter speculativo ufficiale del modello predefinito |
-| Holo-3.1-0.8B | Hugging Face | vedi scheda modello | la vista (legge schermo e immagini) |
-| QwenPaw-Flash-9B heretic | Hugging Face | vedi scheda modello | alternativa facoltativa, uncensored, scelta dall'utente |
-| LFM2.5-2.6B-Uncensored (SC117) | Hugging Face | vedi scheda modello | alternativa facoltativa, uncensored, modificata da terzi (non release Liquid AI) |
+| LFM3-VL-2B | [LiquidAI/LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B), GGUF: [LiquidAI/LFM3-VL-2B-GGUF](https://huggingface.co/LiquidAI/LFM3-VL-2B-GGUF) | LFM Open License v1.0 (basata su Apache-2.0; uso commerciale libero sotto 10M USD di ricavi annui) | tre quarti dei pesi del modello unico LFM3 1C (dal 6 nov 2026) e il suo proiettore visivo; finché 1C non è pubblicato lo sostituisce |
+| LFM3-1.7B | [LiquidAI/LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B) | LFM Open License v1.0 | un quarto dei pesi di LFM3 1C |
+| LFM3-Omni-2B | [LiquidAI/LFM3-Omni-2B](https://huggingface.co/LiquidAI/LFM3-Omni-2B), GGUF: [LiquidAI/LFM3-Omni-2B-GGUF](https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF) | LFM Open License v1.0 | la voce, in preparazione |
 | Smart Turn v3.2 CPU (Pipecat / Daily) | [pipecat-ai/smart-turn-v3](https://huggingface.co/pipecat-ai/smart-turn-v3), codice: https://github.com/pipecat-ai/smart-turn | BSD-2-Clause | fine turno della voce dall'audio (`asr-models/smart-turn-v3.2-cpu.onnx`, sha256 verificato), usato da `voce/fine_turno.py` solo con la leva `ASR_SMART_TURN=1` |
 
 I modelli non sono inclusi nel repository e non sono coperti da questa licenza: ognuno
