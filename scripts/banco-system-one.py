@@ -359,6 +359,9 @@ def prompt_system_one(mod: Modello, q: dict, pensiero: str, prefisso: str) -> st
     base = mod.rendi(messaggi(q), add_generation_prompt=True)
     if base.endswith("<|im_start|>assistant\n<think>"):
         return base + pensiero + "</think>" + prefisso
+    if base.endswith("<|im_start|>assistant\n<think>\n"):
+        # Qwen3.5 / Bonsai 2 (18 ott 2026): il turno si apre con "<think>\n", il pensiero si chiude con "\n</think>\n\n"
+        return base + (pensiero.strip("\n") + "\n" if pensiero.strip() else "\n") + "</think>\n\n" + prefisso
     if base.endswith("<|im_start|>assistant\n"):
         # MiniCPM5 e simili (27 set 2026): il template apre il turno senza <think> e chiude il pensiero cosi'
         # (forma del suo stesso template quando enable_thinking e' false o la storia ha un pensiero).

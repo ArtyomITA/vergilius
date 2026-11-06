@@ -18,6 +18,7 @@ Ripresa: --riprendi salta i (caso, ripetizione) gia' nel JSON.
 import argparse
 import http.cookiejar
 import json
+import os
 import re
 import subprocess
 import sys
@@ -120,7 +121,10 @@ def gpu():
 
 
 def _modello_predefinito():
-    """Legge VERGILIUS_MODELLO da vergilius.env; ripiego 'lfm' se manca il file o la chiave."""
+    """Legge VERGILIUS_MODELLO da vergilius.env; ripiego 'lfm' se manca il file o la chiave.
+    SUITE_MODELLO nell'ambiente vince (prove con config diverse dalla produzione)."""
+    if os.environ.get("SUITE_MODELLO"):
+        return os.environ["SUITE_MODELLO"]
     try:
         for riga in Path("d:/assistenteeee/vergilius.env").read_text(encoding="utf-8").splitlines():
             riga = riga.strip()
