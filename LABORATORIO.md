@@ -21,3 +21,4 @@ Indice completo di tutto il lavoro fatto: `INDICE.md` nella radice del laborator
 | `anello/smoke/` | codice e risultati degli smoke Anello |
 | `chatroom/` | stanze 1-11 (DOSSIER) e AVANZAMENTO |
 | `aggiornamenti/` | aggiornamenti upstream dei repository |
+| `D:\assistenteeee\ricerche\lfm3\` (fuori dal repo) | famiglia LFM3: fusioni, 1C; 32 problemi di 1C per SFT/RL, 33 guide Liquid lette per intero con sintesi SFT/DPO/RL, 34 campionamento A/B (7 novembre 2026) |

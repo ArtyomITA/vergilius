@@ -35,6 +35,9 @@ models:
     # GTX 1080: 81 token/s in generazione, un clic in 2-4 s, 4,1 GB di VRAM con il modello carico.
     # --image-max-tokens 2048: le schermate grandi si accorciano, +3,6% di velocita' per 1 clic su 60.
     # --reasoning on: pensa nei turni di chat; occhi e System One lo spengono per richiesta.
+    # Campionamento: nessun flag. Valgono quelli scritti nel GGUF (temp 0.1, top_k 50, repeat 1.1) e la temperatura
+    # che manda Odysseus. Il campionamento ufficiale LFM3 (top_p 1.0, min_p 0.0, temp 0.1 ovunque) provato il
+    # 7 nov 2026 non migliora: suite-v2 EN 86,5 contro 87,3, IT 83,2 contro 85,8, clic identici.
     cmd: |
       ${server}
       -m ${mod}/LFM3-1C-Q8_0.gguf
