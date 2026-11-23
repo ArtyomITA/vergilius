@@ -2,7 +2,7 @@
 
 **Un assistente che vive sul tuo computer, legge il mondo e non chiede il permesso a nessuno.**
 
-Di **Adrian Ciprian Iancu** · [GitHub](https://github.com/ArtyomITA) · [Hugging Face](https://huggingface.co/adriandj3) · [LinkedIn](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a477391)
+Di **Adrian Ciprian Iancu** · [GitHub](https://github.com/ArtyomITA) · [Hugging Face](https://huggingface.co/adriandj3) · [LinkedIn](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a477391) · [sito](https://artyomita.github.io/)
 
 Vergilius mette insieme tre cose che di solito stanno separate: un modello linguistico
 che gira sulla tua scheda video, una raccolta di fonti aperte per capire cosa sta
