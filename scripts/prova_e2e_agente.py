@@ -135,7 +135,7 @@ def main():
         print(f"nessun endpoint modello trovato: {str(endpoints)[:300]}")
         sys.exit(2)
     modello = (scelto.get("default_model") or scelto.get("model")
-               or scelto.get("model_name") or "ling")  # 27 ago: qwenpaw tolto da llama-swap (onda 5), fallback = modello di produzione
+               or scelto.get("model_name") or "lfm")  # fallback = modello di produzione (5 dic: ling non c'e' piu', ora lfm)
 
     with _post_form(opener, "/api/session", {
         "name": "prova-e2e",

@@ -1,0 +1,29 @@
+[
+ {
+  "role": "user",
+  "content": "apri il blocco note"
+ },
+ {
+  "role": "assistant",
+  "content": null,
+  "tool_calls": [
+   {
+    "id": "bancoStoriaBloccoNoteIt000000001",
+    "type": "function",
+    "function": {
+     "name": "mcp__windows__App",
+     "arguments": "{\"mode\": \"launch\", \"name\": \"Notepad\"}"
+    }
+   }
+  ]
+ },
+ {
+  "role": "tool",
+  "tool_call_id": "bancoStoriaBloccoNoteIt000000001",
+  "content": "### mcp: mcp__windows__App\n```\nLaunched 'Notepad'. It is now the foreground window.\n```"
+ },
+ {
+  "role": "assistant",
+  "content": "Ho aperto il Blocco note."
+ }
+]

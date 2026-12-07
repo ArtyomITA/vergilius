@@ -1,0 +1,712 @@
+[
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_situazione",
+   "description": "Global picture: what matters in the world right now, ranked. Use for 'cosa succede', 'fammi una classifica', 'quanto e' grave la situazione'. Returns threat level, most-covered events, anomalies and regions at risk.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "quanti": {
+      "type": "integer",
+      "description": "How many ranked events (default 8)"
+     },
+     "con_testo": {
+      "type": "boolean",
+      "description": "Also fetch the text of the top articles. Slower."
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_notizie",
+   "description": "News about a place, a SUBJECT (company/person/organization) or a topic, within a time window. With `soggetto` it aggregates world events, financial wire and web fallback in one call. To READ the full body of an article, pass its `url` or the `id` of an event you already saw (briefings carry only title+source): the real text comes back with the results. Use for 'ultime notizie sull'Ucraina', 'cercami news su Boeing', 'leggimi cosa dice quell'articolo'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "soggetto": {
+      "type": "string",
+      "description": "Company, person or organization the news must mention (Boeing, OPEC, Putin). NOT a place."
+     },
+     "luogo": {
+      "type": "string",
+      "description": "GEOGRAPHIC place only (Ucraina, Gaza, Kyiv) or 'lat,lng'. NEVER a company or person — use soggetto for those."
+     },
+     "tema": {
+      "type": "string",
+      "description": "Keyword filter, in English"
+     },
+     "giorni": {
+      "type": "number",
+      "description": "Time window in days (default 2)"
+     },
+     "raggio_km": {
+      "type": "number",
+      "description": "Radius from the place (default 400)"
+     },
+     "quante": {
+      "type": "integer",
+      "description": "How many events (default 8)"
+     },
+     "url": {
+      "type": "string",
+      "description": "Read the real text of THIS web page (or a comma-list of URLs)."
+     },
+     "id": {
+      "type": "string",
+      "description": "Read the real text of an event already seen (its 'id', e.g. 'gdelt:32e4e3')."
+     },
+     "leggi_testo": {
+      "type": "boolean",
+      "description": "Also fetch the body of the top results, not just titles. Slower."
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_militare",
+   "description": "Military or government aircraft and ships moving right now, grouped by role (VIP, air refueling, tactical transport, surveillance). Use for 'quali forze militari si muovono', 'ci sono aerei spia in volo'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "luogo": {
+      "type": "string",
+      "description": "Limit to an area. Empty = whole world."
+     },
+     "raggio_km": {
+      "type": "number",
+      "description": "Radius from the place (default 1000)"
+     },
+     "quanti": {
+      "type": "integer",
+      "description": "How many aircraft to list (default 15)"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_allerte",
+   "description": "Active alerts ranked by severity: weather, earthquakes, network blackouts, fires, cross-source anomalies, critical news. Use for 'quali sono gli allarmi', 'c'e' qualcosa di urgente'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "luogo": {
+      "type": "string",
+      "description": "Limit to an area. Empty = whole world."
+     },
+     "raggio_km": {
+      "type": "number",
+      "description": "Radius from the place (default 1000)"
+     },
+     "quante": {
+      "type": "integer",
+      "description": "How many alerts (default 15)"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_zona",
+   "description": "Everything actually around a point: flights, ships, events, earthquakes, fires, bases, power plants, datacenters. Use for 'cosa c'e' vicino a Odessa'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "luogo": {
+      "type": "string",
+      "description": "Place name or 'lat,lng'"
+     },
+     "raggio_km": {
+      "type": "number",
+      "description": "Radius (default 200)"
+     }
+    },
+    "required": [
+     "luogo"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_dettaglio",
+   "description": "The full record of an element already seen in a briefing, every field included. Use the identifier found in the 'id' field (e.g. 'gdelt:32e4e3').",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Identifier taken from a briefing"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_cerca",
+   "description": "Profile of one precise entity: aircraft, ship, person, company. Search by name, callsign, registration or owner. Use for 'dov'e' Air Force One', 'trova lo yacht di X'. Set 'contesto' to know what is nearby, 'relazioni' for sanctions and links.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Name, callsign, registration, MMSI, owner"
+     },
+     "contesto": {
+      "type": "boolean",
+      "description": "Adds what is nearby, with confidence level"
+     },
+     "relazioni": {
+      "type": "boolean",
+      "description": "Adds OFAC sanctions and connections"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_recon",
+   "description": "External lookup, slower than platform tools. Technical lookup on an IP address, domain, CVE or sanction. Not about the map: digital-infrastructure investigation. tipo='espandi' returns the relationship graph around an entity (who owns it, what it is linked to).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "tipo": {
+      "type": "string",
+      "enum": [
+       "ip",
+       "dns",
+       "whois",
+       "certs",
+       "bgp",
+       "sanctions",
+       "cve",
+       "mac",
+       "github",
+       "leaks",
+       "threats",
+       "espandi"
+      ]
+     },
+     "valore": {
+      "type": "string",
+      "description": "The value to look up"
+     },
+     "entita": {
+      "type": "string",
+      "enum": [
+       "aircraft",
+       "vessel",
+       "company",
+       "person",
+       "ip",
+       "country"
+      ],
+      "description": "For 'espandi': what the value is"
+     }
+    },
+    "required": [
+     "tipo",
+     "valore"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_mappa",
+   "description": "Drive the map the user is watching: it shows, it returns no flight, ship or event data (to read an area, call osint_zona or osint_militare). Use for 'mostrami sulla mappa', 'fammi vedere solo X', 'nascondi il resto', 'centra su', 'zooma', 'evidenzia'. Also call it on your own initiative while discussing a place, so the user sees what you mean.\nazione='centra' moves the view to a point; azione='evidenzia' marks specific elements WITHOUT switching anything off; azione='preset' turns on a curated set (financial, conflitto, infrastruttura); azione='livelli' with accendi=[...] keeps ONLY those on and switches off the rest; azione='ripristina' restores.\nazione='nota' pins your written note on the map at a point (testo, optional colore); azione='note' lists the notes; azione='cancella_nota' removes one by id.\nNot for charts, tables or any drawing: a chart is a ```chart block in your reply, not a tool call.\nLayer names: military_flights, commercial_flights, private_jets, ships, gdelt, news, telegram_osint, satellites, earthquakes, firms_fires, weather_alerts, internet_outages, military_bases, power_plants, datacenters, frontlines, correlations.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "azione": {
+      "type": "string",
+      "enum": [
+       "centra",
+       "livelli",
+       "evidenzia",
+       "preset",
+       "ripristina",
+       "nota",
+       "note",
+       "cancella_nota"
+      ]
+     },
+     "preset": {
+      "type": "string",
+      "enum": [
+       "financial",
+       "conflitto",
+       "infrastruttura"
+      ],
+      "description": "For 'preset': turns on a curated layer set"
+     },
+     "luogo": {
+      "type": "string",
+      "description": "For 'centra': place name or identifier"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lng": {
+      "type": "number"
+     },
+     "zoom": {
+      "type": "number",
+      "description": "1 world, 6 country, 10 city"
+     },
+     "accendi": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "For 'livelli': the only layers to keep on"
+     },
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "For 'evidenzia': ids returned by an earlier tool result (e.g. `gdelt:32e4e3`). Never stock tickers or company names."
+     },
+     "testo": {
+      "type": "string",
+      "description": "For 'nota': the note text left on the map"
+     },
+     "colore": {
+      "type": "string",
+      "description": "For 'nota': rosso, ambra, blu, viola, ciano (default)"
+     },
+     "id": {
+      "type": "string",
+      "description": "For 'cancella_nota': the note id from 'note'"
+     }
+    },
+    "required": [
+     "azione"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_web",
+   "description": "External lookup, slower than platform tools. General web search, beyond the platform feeds. Use when briefings cannot know the answer: background and biography ('chi e' il ministro della difesa di X'), context on something the map showed, facts with no live feed. Keywords in ENGLISH. NOT for live platform data (flights, ships, alerts, prices): the dedicated tools win there.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search keywords, English preferred"
+     },
+     "quanti": {
+      "type": "integer",
+      "description": "How many results (default 6, max 10)"
+     },
+     "recenti": {
+      "type": "string",
+      "enum": [
+       "day",
+       "week",
+       "month"
+      ],
+      "description": "Only recent pages (optional)"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_rischio",
+   "description": "Strategic geopolitical RISK model (GT analytics): a scored, explained ranking of where trouble is building, region by region. Use for 'dove sta salendo il rischio', 'quali regioni sono a rischio', 'dammi il dossier di rischio del Sahel'. Different from osint_allerte (live incidents now); this is the forward-looking model.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "azione": {
+      "type": "string",
+      "enum": [
+       "classifica",
+       "dossier",
+       "ricalcola"
+      ],
+      "description": "classifica = top regions at risk; dossier = one region in depth; ricalcola = refresh the model"
+     },
+     "regione": {
+      "type": "string",
+      "description": "For 'dossier': region/country name or 'lat,lng'"
+     },
+     "quante": {
+      "type": "integer",
+      "description": "How many regions in the ranking (default 10)"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_sorveglianza",
+   "description": "Persistent WATCH: keep an eye on something and be alerted when it moves or appears — an aircraft, a callsign, a ship, an area (geofence), a news keyword. Use for 'avvisami se decolla un aereo militare da qui', 'tieni d'occhio questa nave', 'quali sorveglianze ho attive'. NOT a one-shot search (that is osint_militare / osint_cerca).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "azione": {
+      "type": "string",
+      "enum": [
+       "elenca",
+       "aggiungi",
+       "rimuovi",
+       "pulisci",
+       "avvisi"
+      ],
+      "description": "elenca = list active watches; aggiungi = create one; rimuovi = delete by id; pulisci = clear all; avvisi = read the alerts the watchdog already pushed"
+     },
+     "bersaglio": {
+      "type": "string",
+      "description": "For 'aggiungi': aircraft/callsign/registration/ship/entity to watch, or a news keyword"
+     },
+     "luogo": {
+      "type": "string",
+      "description": "For an area watch (geofence): place name or 'lat,lng'"
+     },
+     "raggio_km": {
+      "type": "number",
+      "description": "For an area watch: radius (default 100)"
+     },
+     "id": {
+      "type": "string",
+      "description": "For 'rimuovi': the watch id from 'elenca'"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_storico",
+   "description": "TIME MACHINE: how the map looked in the past. Take a snapshot of the current situation, list past snapshots, or replay one. Use for 'com'era la situazione 3 ore fa', 'salva lo stato adesso', 'fammi vedere gli snapshot'. For financial history use fin_archivio instead; this is the OSINT map state.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "azione": {
+      "type": "string",
+      "enum": [
+       "elenca",
+       "cattura",
+       "riproduci"
+      ],
+      "description": "elenca = list snapshots; cattura = take one now; riproduci = replay a snapshot"
+     },
+     "id": {
+      "type": "string",
+      "description": "For 'riproduci': the snapshot id from 'elenca'"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_geocode",
+   "description": "Resolve places and coordinates. azione='cerca' turns a place NAME into lat/lng ('dove si trova Kramatorsk'); azione='inverso' turns lat/lng into the place name ('che posto e' 50.4,30.5'). Use it BEFORE any geographic query when you only have a name, or to name a point you were given.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "azione": {
+      "type": "string",
+      "enum": [
+       "cerca",
+       "inverso"
+      ]
+     },
+     "luogo": {
+      "type": "string",
+      "description": "For 'cerca': the place name"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lng": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "azione"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_cyber",
+   "description": "CYBER threat intelligence: botnet C2 IPs (abuse.ch), known-exploited vulnerabilities (CISA KEV), and the per-country risk index. Use for 'quali vulnerabilita' sono sfruttate ora', 'server malevoli attivi', 'quanto e' a rischio il paese X'. Distinct from osint_recon (single IP/CVE lookup): this is the live feeds.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "azione": {
+      "type": "string",
+      "enum": [
+       "malware",
+       "vulnerabilita",
+       "rischio_paese",
+       "tutto"
+      ],
+      "description": "malware=botnet C2; vulnerabilita=CISA KEV; rischio_paese=index; tutto=summary of all three"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_radio",
+   "description": "Radio/SIGINT feeds tied to a place or an aircraft: public safety scanners (police/fire, Broadcastify/OpenMHz) near a point, the KiwiSDR receivers near a point, and ACARS/HFDL cockpit datalink messages of an aircraft. Use for 'scanner vicino a X', 'quale radio ascolto da qui', 'messaggi datalink del volo Y'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "azione": {
+      "type": "string",
+      "enum": [
+       "scanner",
+       "kiwisdr",
+       "acars"
+      ],
+      "description": "scanner=nearest public-safety radio; kiwisdr=nearest SDR receivers; acars=datalink messages of an aircraft"
+     },
+     "luogo": {
+      "type": "string",
+      "description": "Place name or 'lat,lng' (for scanner/kiwisdr)"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lng": {
+      "type": "number"
+     },
+     "aereo": {
+      "type": "string",
+      "description": "For 'acars': icao24, registration, or callsign"
+     }
+    },
+    "required": [
+     "azione"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_satellite",
+   "description": "On-demand satellite analysis over a point. azione='termico' checks for heat/fire/explosion signatures (Sentinel-2 SWIR) around a point; azione='passaggi' predicts which satellites overfly the area in the next hours. Use for 'c'e' un incendio qui', 'quali satelliti passano sopra X e quando'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "azione": {
+      "type": "string",
+      "enum": [
+       "termico",
+       "passaggi"
+      ]
+     },
+     "luogo": {
+      "type": "string",
+      "description": "Place name or 'lat,lng'"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lng": {
+      "type": "number"
+     },
+     "raggio_km": {
+      "type": "number",
+      "description": "For 'termico': radius (default 10, max 100)"
+     },
+     "ore": {
+      "type": "integer",
+      "description": "For 'passaggi': hours ahead (default 24)"
+     }
+    },
+    "required": [
+     "azione"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "osint_sar",
+   "description": "RADAR satellite (SAR): what changed on the ground at night or under clouds, where the optical satellite sees nothing. azione='anomalie' lists radar detections (near a place if you give one); 'aree' lists the watched areas (AOI) and 'scene' their radar passes; 'copertura' says how well an area is covered; 'aggiungi_area'/'rimuovi_area' manage them; 'sorveglia' alerts on new anomalies there; 'centra' moves the map onto one. Use for 'cosa vede il radar', 'anomalie SAR'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "azione": {
+      "type": "string",
+      "enum": [
+       "stato",
+       "anomalie",
+       "scene",
+       "copertura",
+       "aree",
+       "aggiungi_area",
+       "rimuovi_area",
+       "sorveglia",
+       "centra"
+      ]
+     },
+     "area": {
+      "type": "string",
+      "description": "The AOI id from 'aree'"
+     },
+     "luogo": {
+      "type": "string",
+      "description": "Place name or 'lat,lng'"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lng": {
+      "type": "number"
+     },
+     "raggio_km": {
+      "type": "number",
+      "description": "Radius (default 50; for a new area 25)"
+     },
+     "quante": {
+      "type": "integer",
+      "description": "How many items (default 25)"
+     }
+    },
+    "required": [
+     "azione"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "fin_mercati",
+   "description": "Markets right now: watchlist prices (defense, big tech, crypto), broad financial news wire and the anomaly already found (who moves against its own sector). Use for 'come vanno i mercati', 'come sta la difesa', 'novita' finanziarie'. Only for CURRENT market data, never to explain what a financial term means. For the live quote of ONE named stock ('come sta Leonardo', 'quanto sta AAPL') pass `titolo`: the quote comes back explicit, or `disponibile: false` with the reason.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "quante_notizie": {
+      "type": "integer",
+      "description": "How many news items to attach (default 8)"
+     },
+     "titolo": {
+      "type": "string",
+      "description": "ONE company name or ticker, never a sector or a list (e.g. Leonardo, AAPL, LDO.MI — not 'difesa', not 'tech'). Omit it for the general market picture."
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "fin_appalti",
+   "description": "US federal military contracts awarded to the big contractors: who won, which agency, how much money, and WHERE it is executed. Use for 'che commesse militari ci sono', 'chi sta ricevendo contratti', 'appalti della difesa'. Each contract has an 'id' and a position: pass it to osint_mappa to show it.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "mesi": {
+      "type": "number",
+      "description": "Months back in time (default 12). Quarterly data: under 3 months may come back empty."
+     },
+     "quanti": {
+      "type": "integer",
+      "description": "How many contracts (default 12)"
+     },
+     "titolo": {
+      "type": "string",
+      "description": "One contractor only: RTX, LMT, NOC, GD, BA, PLTR"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "fin_insider",
+   "description": "MSPR and insider moves: who inside the defense companies is buying or selling. Use EVERY TIME you hear 'MSPR', 'insider', 'sentiment degli interni', 'qualcuno sta vendendo', 'movimenti sospetti', 'cosa fanno i dirigenti'. MSPR is a datum you read here, not a notion to explain from memory.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "quanti": {
+      "type": "integer",
+      "description": "How many transactions (default 12)"
+     },
+     "titolo": {
+      "type": "string",
+      "description": "One ticker only. Empty = all six defense names"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "fin_archivio",
+   "description": "Historical archive of financial events stored over time: past news, price spikes, contracts, insider moves. Use ONLY when the question is explicitly about the past: 'nelle ultime due settimane', 'rispetto al mese scorso', 'cosa era successo a X'. For 'now', use the live tools.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to search, e.g. 'RTX contratti', 'picchi NVDA'"
+     },
+     "quanti": {
+      "type": "integer",
+      "description": "How many results (default 6)"
+     },
+     "giorni": {
+      "type": "number",
+      "description": "Only events newer than N days (optional)"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  }
+ }
+]

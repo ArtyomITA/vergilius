@@ -10,7 +10,11 @@ Qui si misura proprio quello, su casistiche pensate per far sbagliare:
   * domande fuori profilo    -> non deve inventarsi uno strumento che non ha
   * mappa                    -> deve evidenziare, MAI spegnere i livelli
 
-Uso:  odysseus\\venv\\Scripts\\python.exe scripts\\prova_modello_finanza.py
+Uso:  odysseus\\venv\\Scripts\\python.exe scripts\\prova_modello_finanza.py [--odysseus]
+
+--odysseus (6 dic sera): le domande passano dall'API di Odysseus (sessione nuova, harness v7, agente vero fino in
+fondo) invece che dal modello con le regole P5, che in Odysseus sono spente da quando c'e' v7. Stesse attese.
+Strumenti veri: solo letture, web e mappa. Senza: come prima (LLAMA_MODEL=lfm, BANCO_MAX_TOKENS=0).
 """
 
 import json
@@ -26,7 +30,7 @@ from src.shadowbroker.schemi import FINANCE_TOOL_SCHEMAS, OSINT_TOOL_SCHEMAS, RE
 from src.agent_tools.shadowbroker_tools import FINANCE_TOOL_NAMES  # noqa: E402
 
 LLAMA = os.getenv("LLAMA_URL", "http://127.0.0.1:8012/v1/chat/completions")
-MODELLO = os.getenv("LLAMA_MODEL", "qwenpaw")
+MODELLO = os.getenv("LLAMA_MODEL", "lfm")  # 6 dic: qwenpaw non esiste piu', lfm e' l'unico modello
 
 SCHEMI = [s for s in (FINANCE_TOOL_SCHEMAS + OSINT_TOOL_SCHEMAS)
           if s["function"]["name"] in FINANCE_TOOL_NAMES]
@@ -114,11 +118,15 @@ CASI = [
 ]
 
 
-def _un_giro(messaggi, timeout=240):
+def _un_giro(messaggi, timeout=240, strumenti=None):
     corpo = {
-        "model": MODELLO, "messages": messaggi, "tools": SCHEMI,
-        "tool_choice": "auto", "temperature": 0.2, "max_tokens": 400,
+        "model": MODELLO, "messages": messaggi, "tools": SCHEMI if strumenti is None else strumenti,
+        "tool_choice": "auto", "temperature": 0.2,
     }
+    # BANCO_MAX_TOKENS: tetto della risposta (pensiero compreso); 0 = nessun tetto (30 nov, modello che ragiona).
+    tetto = int(os.getenv("BANCO_MAX_TOKENS", "400"))
+    if tetto > 0:
+        corpo["max_tokens"] = tetto
     req = urllib.request.Request(
         LLAMA, data=json.dumps(corpo).encode(),
         headers={"Content-Type": "application/json"})
@@ -161,14 +169,20 @@ def chiama(domanda, giri=2, timeout=240):
     from src.agent_tools import TOOL_HANDLERS
     import asyncio
 
-    messaggi = [{"role": "system", "content": SISTEMA},
+    # 5 dic: con l'harness P5 acceso (default di Odysseus) stesse regole e stessi strumenti della chat vera
+    from src import harness_p5
+    sistema, strumenti = SISTEMA, None
+    if harness_p5.attivo():
+        sistema = SISTEMA.replace(REGOLE_FINANCE, harness_p5.regole(domanda, True))
+        strumenti = harness_p5.filtra_schemi(SCHEMI, domanda)
+    messaggi = [{"role": "system", "content": sistema},
                 {"role": "user", "content": domanda}]
     tutte = []
     testo = ""
     t0 = time.time()
 
     for giro in range(giri):
-        msg = _un_giro(messaggi, timeout=timeout)
+        msg = _un_giro(messaggi, timeout=timeout, strumenti=strumenti)
         chiamate = _chiamate_di(msg)
         testo = (msg.get("content") or "").strip()
         tutte.extend(chiamate)
@@ -196,8 +210,35 @@ def chiama(domanda, giri=2, timeout=240):
     return tutte, testo, time.time() - t0
 
 
+VIA_ODYSSEUS = "--odysseus" in sys.argv
+_ODY = None
+
+
+def chiama_odysseus(domanda):
+    """La domanda mandata a Odysseus come in chat (prova_v7_live.una): cio' che gira davvero con v7."""
+    global _ODY
+    if _ODY is None:
+        sys.path.insert(0, "d:/assistenteeee/scripts/banco-vero")
+        sys.path.insert(0, "d:/assistenteeee/scripts")
+        import prova_v7_live as live
+        opener = live.e2e._client()
+        utente, password = live.e2e._leggi_credenziali()
+        live.e2e._post_json(opener, "/api/auth/login", {"username": utente, "password": password})
+        eps = live.e2e._get_json(opener, "/api/model-endpoints")
+        lista = eps if isinstance(eps, list) else (eps.get("endpoints") or eps.get("items") or [])
+        ep = next((x for x in lista if "8012" in str(x.get("base_url") or "")), lista[0])
+        _ODY = (live, opener, ep["id"])
+    live, opener, ep = _ODY
+    coppie = []
+    _, testo, secondi = live.una(opener, ep, {"id": "finanza", "domanda": domanda}, coppie)
+    return coppie, testo, secondi
+
+
 def main():
-    print(f"modello: {MODELLO} · {len(SCHEMI)} strumenti nel profilo\n")
+    if VIA_ODYSSEUS:
+        print("via Odysseus (harness v7, agente vero, tutti i chip della chat)\n")
+    else:
+        print(f"modello: {MODELLO} · {len(SCHEMI)} strumenti nel profilo\n")
     print(f"{'caso':52} {'esito':7} {'s':>5}  strumento scelto")
     print("-" * 108)
 
@@ -209,7 +250,7 @@ def main():
         try:
             # Tre giri, non due: gli incroci veri (dati → secondo strumento →
             # risposta) hanno bisogno del terzo passaggio per chiudersi.
-            chiamate, testo, secondi = chiama(domanda, giri=3)
+            chiamate, testo, secondi = chiama_odysseus(domanda) if VIA_ODYSSEUS else chiama(domanda, giri=3)
         except Exception as e:
             print(f"{domanda[:52]:52} {'ERRORE':7}        {type(e).__name__}: {str(e)[:40]}")
             falliti += 1

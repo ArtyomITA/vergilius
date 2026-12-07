@@ -106,3 +106,17 @@ scripts/odysseus-admin-password.txt
 scripts/*password*
 scripts/*credenzial*
 .agents/
+
+# Banchi dell'harness: catture, risultati e fixture restano solo sul PC (system prompt, memorie, dati veri)
+scripts/banco-vero/catture*/
+scripts/banco-vero/risultati/
+scripts/banco-vero/fixture.json
+scripts/banco-vero/*.log
+scripts/banco-vero/STOP
+scripts/banco-vero/coda.txt
+scripts/banco-vero/*.prima-fix-fresco
+scripts/banco-harness/fixture.json
+scripts/banco-harness/risultati/
+scripts/banco-harness/*.log
+scripts/banco-harness/odysseus_attuale.json
+__pycache__/

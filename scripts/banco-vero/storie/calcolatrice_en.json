@@ -1,0 +1,29 @@
+[
+ {
+  "role": "user",
+  "content": "open the calculator"
+ },
+ {
+  "role": "assistant",
+  "content": null,
+  "tool_calls": [
+   {
+    "id": "bancoStoriaCalcolatriceEn0000001",
+    "type": "function",
+    "function": {
+     "name": "mcp__windows__App",
+     "arguments": "{\"mode\": \"launch\", \"name\": \"Calculator\"}"
+    }
+   }
+  ]
+ },
+ {
+  "role": "tool",
+  "tool_call_id": "bancoStoriaCalcolatriceEn0000001",
+  "content": "### mcp: mcp__windows__App\n```\nLaunched 'Calculator'. It is now the foreground window.\n```"
+ },
+ {
+  "role": "assistant",
+  "content": "The Calculator is open."
+ }
+]
