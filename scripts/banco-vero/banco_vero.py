@@ -52,7 +52,7 @@ _LOCK = threading.Lock()
 VERI = {"fin_mercati", "fin_appalti", "fin_insider", "fin_archivio", "calcola", "osint_situazione", "osint_notizie",
         "osint_militare", "osint_allerte", "osint_zona", "osint_dettaglio", "osint_cerca", "osint_recon",
         "osint_rischio", "osint_storico", "osint_geocode", "osint_cyber", "osint_web", "osint_satellite",
-        "osint_radio"}
+        "osint_radio", "osint_telecamere"}
 LETTURE = {"bash", "host_shell", "python", "read_file", "web_search", "web_fetch", "pdf_extract", "inspect_media",
            "transcribe_media", "grep", "glob", "ls", "list_files", "search_files", "file_search", "find"}
 STOP_UGUALI = ("The last tool calls produced no new information. Stop using tools and give the best final answer "
@@ -110,6 +110,10 @@ def finto(nome, args, stato):
         stato.setdefault("mappa", []).append(args)
         return json.dumps({"azione": args.get("azione"), "esito": {"dispatched": True,
                                                                   "count": len(args.get("ids") or [1])}})
+    if nome == "osint_articolo":  # T9: il cruscotto di Adrian non si tocca dal banco
+        return json.dumps({"richiesto": str(args.get("query") or args.get("url") or "?"), "url": str(args.get("url") or ""),
+                           "nota": "Only requested: the dossier opens if the user's dashboard is open. Say 'requested', "
+                                   "never 'opened' or 'on screen'."})
     if nome in ("vista_schermo", "mcp__windows__Snapshot", "mcp__windows__Screenshot"):
         return _schermo(stato)
     if nome == "vista_trova":
@@ -166,6 +170,9 @@ def esegui(nome, args, sb_vivo, stato):
         try:
             import asyncio
             from src.agent_tools import TOOL_HANDLERS
+            if nome == "osint_telecamere":  # T8: il fotogramma lo guardano gli occhi veri (come col chip vista acceso)
+                from src.vista.client import get_vista
+                get_vista().imposta_attiva(True)
             r = asyncio.run(TOOL_HANDLERS[nome](json.dumps(args), {}))
             esito, fonte = str(r.get("output") or r.get("error") or "")[:8000], "vero (registrato ora)"
             # ShadowBroker giu' (riavvio, rebuild): l'errore di rete non si congela, come e' successo il 7 dic con r1/r2
@@ -425,6 +432,8 @@ def _attese(caso, nomi, chiamate, testo):
             motivi.append(f"chiamata vietata {n} {rx}")
     if caso.get("contiene") and not re.search(caso["contiene"], testo or ""):
         motivi.append(f"la risposta non contiene {caso['contiene']}")
+    if caso.get("non_contiene") and re.search(caso["non_contiene"], testo or ""):  # 7 dic notte: dato sbagliato nella risposta
+        motivi.append(f"la risposta contiene {caso['non_contiene']}")
     return motivi
 
 
