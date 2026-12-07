@@ -9,8 +9,9 @@ from pathlib import Path
 
 QUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(QUI))
-sys.path.insert(0, "D:/assistenteeee/odysseus")
-os.chdir("D:/assistenteeee/odysseus")
+ODY = os.environ.get("ODY_SRC", "D:/assistenteeee/odysseus")  # ODY_SRC = un worktree da provare prima del merge
+sys.path.insert(0, ODY)
+os.chdir(ODY)
 import src.agent_tools  # noqa: E402,F401
 from src import harness_v7 as v7  # noqa: E402
 from casi import CASI  # noqa: E402
@@ -19,7 +20,7 @@ from varianti_vero import VARIANTI, trasforma, carica_cattura  # noqa: E402
 CHIAVI = ("messages", "tools", "tool_choice", "max_tokens")
 errori = 0
 VARS = ("H1", "H2", "H3", "H5", "H6", "H7", "H8", "H9", "H10", "H10b", "H10c", "H10d", "H11a", "H11b", "H11c", "H12a", "H12b",
-        "H12c", "H12d", "H13a", "H13b", "H13c")
+        "H12c", "H12d", "H13a", "H13b", "H13c", "H13d")
 for var in VARS:
     fl = VARIANTI[var]
     os.environ["VERGILIUS_HARNESS"] = "v7"

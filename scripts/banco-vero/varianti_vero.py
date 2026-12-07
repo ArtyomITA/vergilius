@@ -26,8 +26,8 @@ from src import harness_p5 as h
 from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _NOME_ARTICOLO, _NOME_CAMERE, _NOME_PERCORSO, _NOMI_RECON,
                             _OGGI, _RICORDA, _SCRIVI, CONFINE, MAPPA2_RICETTA, MAPPA2_SISTEMA, METEO_FUORI_TEMA,
                             RICETTA_ARTICOLO, RICETTA_CAMERE, RICETTA_MEMORIA, RICETTA_PERCORSO, RICETTA_RECON,
-                            RICETTA_SCRIVI, app_aperta_prima, data_italiana, schema_meteo, schemi_articolo, schemi_percorso,
-                            schemi_recon, schemi_telecamere)
+                            RICETTA_SCRIVI, app_aperta_prima, data_italiana, ricette_4b, schema_meteo, schemi_4b,
+                            schemi_articolo, schemi_percorso, schemi_recon, schemi_telecamere)
 from src.shadowbroker import schemi as _schemi
 
 _H1 = {"fresco", "tetto", "lingua", "pulisci"}
@@ -84,6 +84,9 @@ VARIANTI["H13b"] = VARIANTI["H13a"] | {"telecamere"}
 # 7 dic notte (T9, T10): H13c = H13b + "articolo" (osint_articolo sulle domande "apri la notizia") + "percorso" (osint_percorso
 # sulle domande di strada fra due luoghi)
 VARIANTI["H13c"] = VARIANTI["H13b"] | {"articolo", "percorso"}
+# 7 dic notte (fase 4b): H13d = H13c + i sette strumenti OSINT scritti ma fuori lista (cerca, sorveglianza, storico, rischio,
+# radio, satellite, sar), ognuno solo sulle domande che lo chiamano, al massimo due per domanda
+VARIANTI["H13d"] = VARIANTI["H13c"] | {"cerca", "sorveglianza", "storico", "rischio", "radio", "satellite", "sar"}
 _DESC_PREPEND2 = {  # H7, interruttore "descrizioni2" (si somma a "descrizioni")
     "mcp__windows__App": "After launching, to write text in the app call mcp__windows__Type(text=...) right away: the "
                          "new window already has focus, no need to look at the screen first. ",
@@ -257,6 +260,7 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
             p["tools"] += schemi_articolo(dom)
         if "percorso" in flag:  # H13c, come harness_v7.strumenti_fissi
             p["tools"] += schemi_percorso(dom)
+        p["tools"] += schemi_4b(dom, flag)  # H13d, come harness_v7.strumenti_fissi: per flag, al massimo due
     if "descrizioni" in flag:
         for t in p["tools"]:
             f = t.get("function") or {}
@@ -342,6 +346,7 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
             righe.append(RICETTA_ARTICOLO)
         if "percorso" in flag and any(_nome(t) == _NOME_PERCORSO for t in p["tools"]):  # H13c, come harness_v7
             righe.append(RICETTA_PERCORSO)
+        righe += ricette_4b({_nome(t) for t in p["tools"]}, flag)  # H13d, come harness_v7
         if righe:
             _prima_della_domanda(m, dom, "Hints for this request:\n" + "\n".join(righe) + "\n\n")
     if "confine" in flag:  # H11a, come harness_v7: per ultimo, attaccata alla frase dell'utente

@@ -32,7 +32,7 @@ def carica_modello():
 
 def riavvia():
     r = subprocess.run([PY, "-X", "utf8", str(BASE / "scripts/riavvia-odysseus.py")], capture_output=True, text=True,
-                       timeout=400)
+                       timeout=1200)
     print("  riavvio:", (r.stdout.strip().splitlines() or ["?"])[-1])
     assert "pronto: True" in r.stdout, r.stdout[-500:] + r.stderr[-500:]
 

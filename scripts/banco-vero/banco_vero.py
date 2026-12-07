@@ -52,7 +52,20 @@ _LOCK = threading.Lock()
 VERI = {"fin_mercati", "fin_appalti", "fin_insider", "fin_archivio", "calcola", "osint_situazione", "osint_notizie",
         "osint_militare", "osint_allerte", "osint_zona", "osint_dettaglio", "osint_cerca", "osint_recon",
         "osint_rischio", "osint_storico", "osint_geocode", "osint_cyber", "osint_web", "osint_satellite",
-        "osint_radio", "osint_telecamere"}
+        "osint_radio", "osint_telecamere", "osint_percorso", "osint_sar", "osint_sorveglianza"}
+# 4b: azioni che SCRIVONO nello stato di ShadowBroker (sorveglianze, snapshot, aree radar, vista): il banco non le esegue,
+# risponde un esito finto; le letture (elenca, avvisi, scene, copertura, anomalie...) restano vere
+_LETTURE_4B = {"osint_sorveglianza": {"avvisi", "alert", "notifiche", "elenca", "lista", "list"},
+               "osint_storico": {"elenca", "riproduci", "lista", "list", "play"},
+               "osint_sar": {"stato", "anomalie", "scene", "copertura", "aree"}}
+
+
+def _scrive_4b(nome, args):
+    letture = _LETTURE_4B.get(nome)
+    if letture is None:
+        return False
+    azione = str(args.get("azione") or ("stato" if nome == "osint_sar" else "elenca")).strip().lower()
+    return azione not in letture
 LETTURE = {"bash", "host_shell", "python", "read_file", "web_search", "web_fetch", "pdf_extract", "inspect_media",
            "transcribe_media", "grep", "glob", "ls", "list_files", "search_files", "file_search", "find"}
 STOP_UGUALI = ("The last tool calls produced no new information. Stop using tools and give the best final answer "
@@ -110,6 +123,8 @@ def finto(nome, args, stato):
         stato.setdefault("mappa", []).append(args)
         return json.dumps({"azione": args.get("azione"), "esito": {"dispatched": True,
                                                                   "count": len(args.get("ids") or [1])}})
+    if nome in _LETTURE_4B:  # 4b: solo le azioni di scrittura arrivano qui (vedi _scrive_4b)
+        return json.dumps({"azione": str(args.get("azione") or "?"), "esito": {"ok": True, "nota": "simulato dal banco"}})
     if nome == "osint_articolo":  # T9: il cruscotto di Adrian non si tocca dal banco
         return json.dumps({"richiesto": str(args.get("query") or args.get("url") or "?"), "url": str(args.get("url") or ""),
                            "nota": "Only requested: the dossier opens if the user's dashboard is open. Say 'requested', "
@@ -159,7 +174,7 @@ def finto(nome, args, stato):
 
 
 def esegui(nome, args, sb_vivo, stato):
-    if nome not in VERI:
+    if nome not in VERI or _scrive_4b(nome, args):
         return finto(nome, args, stato), "simulato"
     chiave = nome + " " + json.dumps(args, sort_keys=True, ensure_ascii=False)
     with _LOCK:
