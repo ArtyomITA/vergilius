@@ -20,7 +20,7 @@ from varianti_vero import VARIANTI, trasforma, carica_cattura  # noqa: E402
 CHIAVI = ("messages", "tools", "tool_choice", "max_tokens")
 errori = 0
 VARS = ("H1", "H2", "H3", "H5", "H6", "H7", "H8", "H9", "H10", "H10b", "H10c", "H10d", "H11a", "H11b", "H11c", "H12a", "H12b",
-        "H12c", "H12d", "H13a", "H13b", "H13c", "H13d", "H13e")
+        "H12c", "H12d", "H13a", "H13b", "H13c", "H13d", "H13e", "H13f")
 for var in VARS:
     fl = VARIANTI[var]
     os.environ["VERGILIUS_HARNESS"] = "v7"

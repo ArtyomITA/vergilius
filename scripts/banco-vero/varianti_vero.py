@@ -26,9 +26,9 @@ from src import harness_p5 as h
 from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _NOME_ARTICOLO, _NOME_CAMERE, _NOME_PERCORSO, _NOMI_RECON,
                             _OGGI, _RICORDA, _SCRIVI, CONFINE, MAPPA2_RICETTA, MAPPA2_SISTEMA, METEO_FUORI_TEMA,
                             RICETTA_ARTICOLO, RICETTA_CAMERE, RICETTA_CAMERE2, RICETTA_MEMORIA, RICETTA_PERCORSO, RICETTA_RECON,
-                            RICETTA_SCRIVI, app_aperta_prima, data_italiana, ricette_4b, schema_meteo, schemi_4b,
-                            schemi_articolo, schemi_percorso, schemi_recon, schemi_telecamere, togli_frasi_browser,
-                            vuole_solo_articolo)
+                            RICETTA_SCRIVI, app_aperta_prima, con_bus_mappa, data_italiana, ricette_4b, schema_meteo,
+                            schemi_4b, schemi_articolo, schemi_percorso, schemi_recon, schemi_telecamere, togli_frasi_browser,
+                            vuole_solo_articolo, vuole_solo_vista)
 from src.shadowbroker import schemi as _schemi
 
 _H1 = {"fresco", "tetto", "lingua", "pulisci"}
@@ -92,6 +92,9 @@ VARIANTI["H13d"] = VARIANTI["H13c"] | {"cerca", "sorveglianza", "storico", "risc
 # insegna piu': ra5 cercava browser_open e ripiegava su App+Click) + "storico2" (ricetta: il passato e' osint_storico,
 # non i feed di adesso: st1)
 VARIANTI["H13e"] = VARIANTI["H13d"] | {"browser2", "storico2", "articolo2", "camere2"}  # articolo2: o1/o2 dal vivo (browser_open)
+# 7 dic notte (bus della mappa di ShadowBroker): H13f = H13e + "vista" (osint_vista sulle domande che parlano di cio' che
+# l'utente ha sulla mappa; con lui in lista osint_mappa dichiara anche raggio_km, bounds, seleziona, deseleziona)
+VARIANTI["H13f"] = VARIANTI["H13e"] | {"vista"}
 _DESC_PREPEND2 = {  # H7, interruttore "descrizioni2" (si somma a "descrizioni")
     "mcp__windows__App": "After launching, to write text in the app call mcp__windows__Type(text=...) right away: the "
                          "new window already has focus, no need to look at the screen first. ",
@@ -159,6 +162,14 @@ def carica_cattura(caso):
     qui = Path(__file__).parent
     p = json.loads((qui / "catture" / f"{caso.get('cattura', caso['id'])}.json").read_text(encoding="utf-8"))
     p.pop("_banco", None)
+    if caso.get("cattura") and caso["cattura"] != caso["id"]:  # cattura di un altro caso: al suo posto la domanda di questo
+        from casi import CASI
+        vecchia = next((c["domanda"] for c in CASI if c["id"] == caso["cattura"]), None)
+        if vecchia and vecchia != caso["domanda"]:
+            for x in reversed(p["messages"]):
+                if x.get("role") == "user" and isinstance(x.get("content"), str) and vecchia in x["content"]:
+                    x["content"] = x["content"].replace(vecchia, caso["domanda"])
+                    break
     if caso.get("storia"):
         m = p["messages"]
         i = 1  # dopo i blocchi UNTRUSTED (skill, memorie), ognuno seguito dal turno U+2063
@@ -266,6 +277,7 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
         if "percorso" in flag:  # H13c, come harness_v7.strumenti_fissi
             p["tools"] += schemi_percorso(dom)
         p["tools"] += schemi_4b(dom, flag)  # H13d, come harness_v7.strumenti_fissi: per flag, al massimo due
+        p["tools"] = con_bus_mappa(p["tools"])  # H13f, come harness_v7.strumenti_fissi: con osint_vista, osint_mappa col bus
     if "descrizioni" in flag:
         for t in p["tools"]:
             f = t.get("function") or {}
@@ -281,7 +293,7 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
             if "descrizioni3" in flag and n in _DESC_PREPEND3:
                 d = _DESC_PREPEND3[n] + d
             f["description"] = d
-    if "browser" in flag and (not _NAVIGA.search(dom) or vuole_solo_articolo(dom, flag)):  # H10d (+articolo2 H13e), come harness_v7
+    if "browser" in flag and (not _NAVIGA.search(dom) or vuole_solo_articolo(dom, flag) or vuole_solo_vista(dom, flag)):  # H10d (+articolo2 H13e, +vista H13f), come harness_v7
         p["tools"] = [t for t in p["tools"] if not _nome(t).startswith("browser_")]
     if "pulisci" in flag:
         s = m[0]["content"]

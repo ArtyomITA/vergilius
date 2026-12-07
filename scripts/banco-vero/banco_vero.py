@@ -117,6 +117,15 @@ def _schermo(stato):
             "(barra, x=812 y=1052) [2] Chrome (x=760 y=1052) [3] Start (x=24 y=1052).")
 
 
+# bus della mappa (7 dic notte): il banco non guarda il cruscotto di Adrian; osint_vista risponde sempre questa vista
+# (Mediterraneo centrale, un aereo tedesco selezionato), formattata dallo strumento vero
+VISTA_FINTA = {"view": {"bounds": [9.0, 38.0, 16.0, 44.0], "center": {"lat": 41.0, "lng": 12.5}, "zoom": 6.1,
+                        "scale_class": "region"},
+               "selection": {"id": "3c6444", "type": "aircraft", "name": "GAF123"},
+               "counts": {"military_flights": 4, "commercial_flights": 212, "ships": 57}, "layers_on": [
+                   "military_flights", "commercial_flights", "ships"], "age_s": 3, "stale": False}
+
+
 def finto(nome, args, stato):
     """Esito fisso credibile per cio' che agirebbe davvero; il PC simulato ricorda app, testo e appunti."""
     if nome == "osint_mappa":
@@ -125,6 +134,9 @@ def finto(nome, args, stato):
                                                                   "count": len(args.get("ids") or [1])}})
     if nome in _LETTURE_4B:  # 4b: solo le azioni di scrittura arrivano qui (vedi _scrive_4b)
         return json.dumps({"azione": str(args.get("azione") or "?"), "esito": {"ok": True, "nota": "simulato dal banco"}})
+    if nome == "osint_vista":
+        from src.agent_tools.shadowbroker_tools import vista_leggibile
+        return json.dumps(vista_leggibile(VISTA_FINTA), ensure_ascii=False, indent=1)
     if nome == "osint_articolo":  # T9: il cruscotto di Adrian non si tocca dal banco
         return json.dumps({"richiesto": str(args.get("query") or args.get("url") or "?"), "url": str(args.get("url") or ""),
                            "nota": "Only requested: the dossier opens if the user's dashboard is open. Say 'requested', "

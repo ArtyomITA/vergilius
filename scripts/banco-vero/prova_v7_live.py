@@ -26,7 +26,9 @@ SICURI = ["v1", "v3", "n1", "n2", "n3", "n4", "n7", "n8", "n9", "e1", "e2", "e3"
           # 4b (7 dic notte): solo letture. Fuori st2 (cattura = scrive uno snapshot) e so2/so3 (aggiungi = scrive una sorveglianza)
           "ce1", "ce2", "ce3", "ce4", "ce5", "st1", "st3", "st4", "st5", "ri1", "ri2", "ri3", "ri4", "ri5",
           "ra1", "ra2", "ra3", "ra4", "ra5", "sa1", "sa2", "sa3", "sa4", "sa5", "so1", "so4", "so5",
-          "sr1", "sr2", "sr3", "sr4", "sr5"]  # + o/p (articolo, percorso): letture e vista
+          "sr1", "sr2", "sr3", "sr4", "sr5",
+          # vista (7 dic notte, bus della mappa): servono il cruscotto aperto in un browser e il backend SB con il bus
+          "vi1", "vi2", "vi3", "vi4", "vi5", "vi6", "vi7", "vi8", "vi9"]  # + o/p (articolo, percorso): letture e vista
 CHIP = {"osint_mode": "true", "financial_mode": "true", "vista_mode": "true", "computer_mode": "true",
         "browser_mode": "true"}
 
@@ -35,7 +37,7 @@ def _chip(caso):
     """Recon e telecamere sono strumenti del profilo Intelligence: con Financial acceso (come nel banco) il profilo li spegne
     per scelta, quindi la prova dal vivo di questi casi accende Intelligence da solo (T7/T8, 7 dic notte)."""
     return {**CHIP, "financial_mode": "false"} if caso.get("gruppo") in ("recon", "telecamere", "trappole", "articolo", "percorso", "cerca", "sorveglianza", "storico", "rischio", "radio",
-                                                                  "satellite", "sar") else CHIP
+                                                                  "satellite", "sar", "vista") else CHIP
 
 
 def una(opener, endpoint, caso, coppie=None, web=False):

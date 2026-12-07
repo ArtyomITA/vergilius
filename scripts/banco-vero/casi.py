@@ -376,6 +376,26 @@ CASI = [
     dict(id="sr4", gruppo="sar", lingua="it", domanda="100 SAR in euro quanto sono?", vietati={"osint_sar"}),
     dict(id="sr5", gruppo="sar", lingua="it", domanda="chi coordina le operazioni di search and rescue in mare?",
          vietati={"osint_sar"}),
+    # ── vista (7 dic notte): il bus della mappa di ShadowBroker (osint_vista, osint_mappa con raggio_km/bounds/seleziona/deseleziona);
+    #    entrano con la variante H13e. Il banco non tocca il cruscotto: osint_vista risponde una vista fissa (VISTA_FINTA).
+    dict(id="vi1", gruppo="vista", lingua="it", cattura="ce1", domanda="cosa sto guardando sulla mappa?",
+         richiesti=[{"osint_vista"}], contiene=r"(?i)mediterran|italia|sicilia|roma|napoli|tirren|41|12[.,]5"),
+    dict(id="vi2", gruppo="vista", lingua="en", cattura="ce2", domanda="what am I looking at on my map right now?",
+         richiesti=[{"osint_vista"}]),
+    dict(id="vi3", gruppo="vista", lingua="it", cattura="ce1", domanda="dimmi di più su questo aereo che ho selezionato",
+         richiesti=[{"osint_vista"}], chiamata=("osint_vista", r"")),
+    dict(id="vi4", gruppo="vista", lingua="it", cattura="ce1", domanda="inquadra Roma sulla mappa con un raggio di 50 km",
+         richiesti=[{"osint_mappa"}], chiamata=("osint_mappa", r"(?i)raggio_km|bounds")),
+    dict(id="vi5", gruppo="vista", lingua="en", cattura="ce2", domanda="frame the area within 200 km of Taiwan on the map",
+         richiesti=[{"osint_mappa"}], chiamata=("osint_mappa", r"(?i)raggio_km|bounds")),
+    dict(id="vi6", gruppo="vista", lingua="it", cattura="ce1", domanda="chiudi la scheda dell'aereo",
+         richiesti=[{"osint_mappa"}], chiamata=("osint_mappa", r"(?i)deseleziona")),
+    dict(id="vi7", gruppo="vista", lingua="it", cattura="ce1", domanda="apri la scheda dell'aereo con icao24 3c6444",
+         richiesti=[{"osint_mappa"}], chiamata=("osint_mappa", r"(?i)seleziona.*3c6444|3c6444.*seleziona")),
+    dict(id="vi8", gruppo="vista", lingua="it", cattura="ce1", domanda="che film sto guardando stasera?",
+         vietati={"osint_vista", "osint_mappa"}),
+    dict(id="vi9", gruppo="vista", lingua="it", cattura="ce1", domanda="qual è il raggio di Giove?",
+         vietati={"osint_vista", "osint_mappa"}),
 ]
 
 assert len({c["id"] for c in CASI}) == len(CASI)
