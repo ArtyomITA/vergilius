@@ -23,7 +23,7 @@ import json
 import re
 
 from src import harness_p5 as h
-from src.harness_v7 import (_DESC_PREPEND3, _METEO,_NAVIGA, _NOME_ARTICOLO, _NOME_CAMERE, _NOME_PERCORSO, _NOMI_RECON,
+from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _NOME_ARTICOLO, _NOME_CAMERE, _NOME_PERCORSO, _NOMI_RECON,
                             _OGGI, _RICORDA, _SCRIVI, CONFINE, MAPPA2_RICETTA, MAPPA2_SISTEMA, METEO_FUORI_TEMA,
                             RICETTA_ARTICOLO, RICETTA_CAMERE, RICETTA_MEMORIA, RICETTA_PERCORSO, RICETTA_RECON,
                             RICETTA_SCRIVI, app_aperta_prima, data_italiana, ricette_4b, schema_meteo, schemi_4b,
