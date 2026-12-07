@@ -85,11 +85,15 @@ def _carica_fixture():
 def _sb_vivo() -> bool:
     if os.getenv("BANCO_OFFLINE") == "1":  # senza internet: niente chiamate vere (gli errori finirebbero nella fixture)
         return False
-    try:
-        with urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=2):
+    for _ in range(3):  # 7 dic: col backend carico (CCTV, 74 ingestori) /api/health tardava piu' di 2 s e il banco si credeva solo
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=8):
+                return True
+        except urllib.error.HTTPError:  # 429 (limite 30/min su /api/health): ha risposto, e' acceso
             return True
-    except Exception:  # noqa: BLE001
-        return False
+        except Exception:  # noqa: BLE001
+            time.sleep(2)
+    return False
 
 
 def _schermo(stato):
@@ -164,6 +168,9 @@ def esegui(nome, args, sb_vivo, stato):
             from src.agent_tools import TOOL_HANDLERS
             r = asyncio.run(TOOL_HANDLERS[nome](json.dumps(args), {}))
             esito, fonte = str(r.get("output") or r.get("error") or "")[:8000], "vero (registrato ora)"
+            # ShadowBroker giu' (riavvio, rebuild): l'errore di rete non si congela, come e' successo il 7 dic con r1/r2
+            if r.get("error") and ("non risponde" in esito or "WinError" in esito or "timed out" in esito):
+                return esito, "vero (rete giu', non congelato)"
         except Exception as e:  # noqa: BLE001
             fonte = f"vero fallito: {type(e).__name__}"
     if esito is None:
@@ -171,6 +178,8 @@ def esegui(nome, args, sb_vivo, stato):
             vicino = next((k for k in sorted(_fixture) if k.split(" ", 1)[0] == nome), None)
         esito = _fixture[vicino] if vicino else json.dumps({"error": f"{nome}: nessun dato registrato"})
         fonte = "vicino"
+    if fonte == "vicino":  # dato di un'altra chiave: vale per questa corsa, non diventa fixture (7 dic: SB spento)
+        return esito, fonte
     with _LOCK:
         _fixture[chiave] = esito
         FIXTURE.write_text(json.dumps(_fixture, ensure_ascii=False, indent=0), encoding="utf-8")

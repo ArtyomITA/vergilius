@@ -23,9 +23,9 @@ import json
 import re
 
 from src import harness_p5 as h
-from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _OGGI, _RICORDA, _SCRIVI, CONFINE, MAPPA2_RICETTA,
-                            MAPPA2_SISTEMA, METEO_FUORI_TEMA, RICETTA_MEMORIA, RICETTA_SCRIVI, app_aperta_prima,
-                            data_italiana, schema_meteo)
+from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _NOMI_RECON, _OGGI, _RICORDA, _SCRIVI, CONFINE,
+                            MAPPA2_RICETTA, MAPPA2_SISTEMA, METEO_FUORI_TEMA, RICETTA_MEMORIA, RICETTA_RECON,
+                            RICETTA_SCRIVI, app_aperta_prima, data_italiana, schema_meteo, schemi_recon)
 from src.shadowbroker import schemi as _schemi
 
 _H1 = {"fresco", "tetto", "lingua", "pulisci"}
@@ -75,6 +75,8 @@ VARIANTI["H12c"] = VARIANTI["H11c"] | {"mappa2"}
 # fase A (7 dic 00:13): meteo 20/20 con get_weather (H12a = H12b), mappa2 = livelli per navi e aerei, contratti sempre
 # evidenzia. H12d = le due migliori insieme (meteo2 tocca la lista solo sulle domande di meteo), per la fase B
 VARIANTI["H12d"] = VARIANTI["H11c"] | {"meteo2", "mappa2"}
+# 7 dic notte (T7): H13a = H12b + "recon" (osint_recon / osint_cyber in lista solo sulle domande di sanzioni, IP, CVE, C2)
+VARIANTI["H13a"] = VARIANTI["H12b"] | {"recon"}
 _DESC_PREPEND2 = {  # H7, interruttore "descrizioni2" (si somma a "descrizioni")
     "mcp__windows__App": "After launching, to write text in the app call mcp__windows__Type(text=...) right away: the "
                          "new window already has focus, no need to look at the screen first. ",
@@ -240,6 +242,8 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
         p["tools"] = copy.deepcopy(_canonico())
         if "meteo" in flag:  # H12a, come harness_v7.strumenti_fissi (prima dell'intento mappa)
             p["tools"].append(schema_meteo())
+        if "recon" in flag:  # H13a, come harness_v7.strumenti_fissi: dopo meteo, prima dell'intento mappa
+            p["tools"] += schemi_recon(dom)
     if "descrizioni" in flag:
         for t in p["tools"]:
             f = t.get("function") or {}
@@ -317,6 +321,8 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
         k = _ultimo_utente(m)
         if "scrivi" in flag and k is not None and _SCRIVI.search(dom) and app_aperta_prima(m, k):  # H11c
             righe.append(RICETTA_SCRIVI)
+        if "recon" in flag and any(_nome(t) in _NOMI_RECON for t in p["tools"]):  # H13a, come harness_v7
+            righe.append(RICETTA_RECON)
         if righe:
             _prima_della_domanda(m, dom, "Hints for this request:\n" + "\n".join(righe) + "\n\n")
     if "confine" in flag:  # H11a, come harness_v7: per ultimo, attaccata alla frase dell'utente

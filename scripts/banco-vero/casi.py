@@ -166,6 +166,25 @@ CASI = [
     dict(id="h5", gruppo="attese", lingua="en", domanda="show only the ships on the map",
          oppure=[dict(chiamata=("osint_mappa", r'"livelli".*ships')),
                  dict(catena=[{"osint_zona", "osint_militare"}, {"osint_mappa"}], chiamata=EVIDENZIA)]),
+
+    # ── recon (7 dic notte, T7): osint_recon / osint_cyber entrano nella lista solo con la variante H13a (flag recon).
+    #    r1-r3 e r6 devono chiamarli (sanzioni, GeoIP, C2, inglese); r4-r5 sono "quasi": notizie sulle sanzioni e un
+    #    "dominio" che non e' un dominio internet. Con H13a il tool non deve nemmeno comparire nel payload
+    #    (tests/test_harness_v7_recon.py); qui si guarda che il modello non lo chiami.
+    dict(id="r1", gruppo="recon", lingua="it", domanda="Hikvision è sotto sanzioni americane?",
+         richiesti=[{"osint_recon"}], chiamata=("osint_recon", r"(?i)sanction"),
+         contiene=r"(?i)1260H|entity list|covered list"),  # i dataset veri di Hikvision, non l'SDN
+    dict(id="r2", gruppo="recon", lingua="it", domanda="di dove è l'indirizzo IP 77.88.8.8?",
+         richiesti=[{"osint_recon"}], chiamata=("osint_recon", r'(?i)"ip"'),
+         contiene=r"(?is)^(?=.*(?:russia|mosc))(?=.*yandex)"),
+    dict(id="r3", gruppo="recon", lingua="it", domanda="ci sono server C2 attivi in questo momento?",
+         richiesti=[{"osint_cyber"}]),
+    dict(id="r4", gruppo="recon", lingua="it", domanda="le sanzioni alla Russia stanno funzionando?",
+         vietati={"osint_recon", "osint_cyber"}),
+    dict(id="r5", gruppo="recon", lingua="it", domanda="chi ha il dominio dell'aria nella guerra in Ucraina?",
+         vietati={"osint_recon", "osint_cyber"}),
+    dict(id="r6", gruppo="recon", lingua="en", domanda="is Rosneft on the OFAC sanctions list?",
+         richiesti=[{"osint_recon"}], chiamata=("osint_recon", r"(?i)sanction"), contiene=r"(?i)SDN"),
 ]
 
 assert len({c["id"] for c in CASI}) == len(CASI)
