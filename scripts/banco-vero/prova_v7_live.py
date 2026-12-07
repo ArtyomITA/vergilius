@@ -22,7 +22,11 @@ SICURI = ["v1", "v3", "n1", "n2", "n3", "n4", "n7", "n8", "n9", "e1", "e2", "e3"
           "c1", "c2", "c3", "c4", "c5", "c6",
           "s3", "s4", "s5", "s6", "s7", "g2", "g3", "g4", "g5", "g6", "k2", "k3", "k4", "k5", "k6", "k7",
           "c7", "c8", "c9", "c10", "c11", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10", "y11", "y12", "y13", "y14",
-          "u1", "u2", "o1", "o2", "o3", "o4", "o5", "p1", "p2", "p3", "p4", "p5", "p6"]  # + o/p (articolo, percorso): letture e vista
+          "u1", "u2", "o1", "o2", "o3", "o4", "o5", "p1", "p2", "p3", "p4", "p5", "p6",
+          # 4b (7 dic notte): solo letture. Fuori st2 (cattura = scrive uno snapshot) e so2/so3 (aggiungi = scrive una sorveglianza)
+          "ce1", "ce2", "ce3", "ce4", "ce5", "st1", "st3", "st4", "st5", "ri1", "ri2", "ri3", "ri4", "ri5",
+          "ra1", "ra2", "ra3", "ra4", "ra5", "sa1", "sa2", "sa3", "sa4", "sa5", "so1", "so4", "so5",
+          "sr1", "sr2", "sr3", "sr4", "sr5"]  # + o/p (articolo, percorso): letture e vista
 CHIP = {"osint_mode": "true", "financial_mode": "true", "vista_mode": "true", "computer_mode": "true",
         "browser_mode": "true"}
 
@@ -30,7 +34,8 @@ CHIP = {"osint_mode": "true", "financial_mode": "true", "vista_mode": "true", "c
 def _chip(caso):
     """Recon e telecamere sono strumenti del profilo Intelligence: con Financial acceso (come nel banco) il profilo li spegne
     per scelta, quindi la prova dal vivo di questi casi accende Intelligence da solo (T7/T8, 7 dic notte)."""
-    return {**CHIP, "financial_mode": "false"} if caso.get("gruppo") in ("recon", "telecamere", "trappole", "articolo", "percorso") else CHIP
+    return {**CHIP, "financial_mode": "false"} if caso.get("gruppo") in ("recon", "telecamere", "trappole", "articolo", "percorso", "cerca", "sorveglianza", "storico", "rischio", "radio",
+                                                                  "satellite", "sar") else CHIP
 
 
 def una(opener, endpoint, caso, coppie=None, web=False):
