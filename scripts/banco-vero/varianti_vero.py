@@ -25,7 +25,7 @@ import re
 from src import harness_p5 as h
 from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _NOME_ARTICOLO, _NOME_CAMERE, _NOME_PERCORSO, _NOMI_RECON,
                             _OGGI, _RICORDA, _SCRIVI, CONFINE, MAPPA2_RICETTA, MAPPA2_SISTEMA, METEO_FUORI_TEMA,
-                            RICETTA_ARTICOLO, RICETTA_CAMERE, RICETTA_MEMORIA, RICETTA_PERCORSO, RICETTA_RECON,
+                            RICETTA_ARTICOLO, RICETTA_CAMERE, RICETTA_CAMERE2, RICETTA_MEMORIA, RICETTA_PERCORSO, RICETTA_RECON,
                             RICETTA_SCRIVI, app_aperta_prima, data_italiana, ricette_4b, schema_meteo, schemi_4b,
                             schemi_articolo, schemi_percorso, schemi_recon, schemi_telecamere, togli_frasi_browser,
                             vuole_solo_articolo)
@@ -91,7 +91,7 @@ VARIANTI["H13d"] = VARIANTI["H13c"] | {"cerca", "sorveglianza", "storico", "risc
 # 7 dic (T21, dai due errori di H13d): H13e = H13d + "browser2" (senza browser_* in lista il system prompt non li
 # insegna piu': ra5 cercava browser_open e ripiegava su App+Click) + "storico2" (ricetta: il passato e' osint_storico,
 # non i feed di adesso: st1)
-VARIANTI["H13e"] = VARIANTI["H13d"] | {"browser2", "storico2", "articolo2"}  # articolo2: o1/o2 dal vivo (browser_open)
+VARIANTI["H13e"] = VARIANTI["H13d"] | {"browser2", "storico2", "articolo2", "camere2"}  # articolo2: o1/o2 dal vivo (browser_open)
 _DESC_PREPEND2 = {  # H7, interruttore "descrizioni2" (si somma a "descrizioni")
     "mcp__windows__App": "After launching, to write text in the app call mcp__windows__Type(text=...) right away: the "
                          "new window already has focus, no need to look at the screen first. ",
@@ -348,7 +348,7 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
         if "recon" in flag and any(_nome(t) in _NOMI_RECON for t in p["tools"]):  # H13a, come harness_v7
             righe.append(RICETTA_RECON)
         if "telecamere" in flag and any(_nome(t) == _NOME_CAMERE for t in p["tools"]):  # H13b, come harness_v7
-            righe.append(RICETTA_CAMERE)
+            righe.append(RICETTA_CAMERE2 if "camere2" in flag else RICETTA_CAMERE)
         if "articolo" in flag and any(_nome(t) == _NOME_ARTICOLO for t in p["tools"]):  # H13c, come harness_v7
             righe.append(RICETTA_ARTICOLO)
         if "percorso" in flag and any(_nome(t) == _NOME_PERCORSO for t in p["tools"]):  # H13c, come harness_v7
