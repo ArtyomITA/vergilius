@@ -23,7 +23,7 @@ import json
 import re
 
 from src import harness_p5 as h
-from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _NOME_ARTICOLO, _NOME_CAMERE, _NOME_PERCORSO, _NOMI_RECON,
+from src.harness_v7 import (_BROWSER, _DESC_PREPEND3,_METEO, _NAVIGA, _NOME_ARTICOLO, _NOME_CAMERE, _NOME_PERCORSO, _NOMI_RECON,
                             _OGGI, _RICORDA, _SCRIVI, CONFINE, MAPPA2_RICETTA, MAPPA2_SISTEMA, METEO_FUORI_TEMA,
                             RICETTA_ARTICOLO, RICETTA_CAMERE, RICETTA_MEMORIA, RICETTA_PERCORSO, RICETTA_RECON,
                             RICETTA_SCRIVI, app_aperta_prima, data_italiana, ricette_4b, schema_meteo, schemi_4b,
@@ -87,6 +87,10 @@ VARIANTI["H13c"] = VARIANTI["H13b"] | {"articolo", "percorso"}
 # 7 dic notte (fase 4b): H13d = H13c + i sette strumenti OSINT scritti ma fuori lista (cerca, sorveglianza, storico, rischio,
 # radio, satellite, sar), ognuno solo sulle domande che lo chiamano, al massimo due per domanda
 VARIANTI["H13d"] = VARIANTI["H13c"] | {"cerca", "sorveglianza", "storico", "rischio", "radio", "satellite", "sar"}
+# 7 dic (T21, dai due errori di H13d): H13e = H13d + "browser2" (senza browser_* in lista il system prompt non li
+# insegna piu': ra5 cercava browser_open e ripiegava su App+Click) + "storico2" (ricetta: il passato e' osint_storico,
+# non i feed di adesso: st1)
+VARIANTI["H13e"] = VARIANTI["H13d"] | {"browser2", "storico2"}
 _DESC_PREPEND2 = {  # H7, interruttore "descrizioni2" (si somma a "descrizioni")
     "mcp__windows__App": "After launching, to write text in the app call mcp__windows__Type(text=...) right away: the "
                          "new window already has focus, no need to look at the screen first. ",
@@ -189,10 +193,10 @@ def _canonico():
     return _CANONICO
 
 
-def _togli_righe_fantasma(testo: str, offerti: set) -> str:
+def _togli_righe_fantasma(testo: str, offerti: set, fantasmi=_FANTASMI) -> str:
     fuori = []
     for riga in testo.split("\n"):
-        nominati = {n for n in _FANTASMI if re.search(rf"(?<![\w]){re.escape(n)}(?![\w])", riga)}
+        nominati = {n for n in fantasmi if re.search(rf"(?<![\w]){re.escape(n)}(?![\w])", riga)}
         if nominati - offerti:
             continue
         fuori.append(riga)
@@ -284,7 +288,8 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
             s = s.split("\n\n", 1)[1] if "\n\n" in s else s
         s = _togli_sezione(s, "## Odysseus local-machine mode")
         offerti = {_nome(t) for t in p["tools"]}
-        m[0]["content"] = _togli_righe_fantasma(s, offerti)
+        fantasmi = (_FANTASMI | _BROWSER) if "browser2" in flag else _FANTASMI  # H13e, come harness_v7
+        m[0]["content"] = _togli_righe_fantasma(s, offerti, fantasmi)
         nuovi = [m[0]]
         salta_invisibile = False
         for x in m[1:]:
@@ -299,7 +304,7 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
             nuovi.append(x)
         k = _ultimo_utente(nuovi)
         if k is not None:
-            nuovi[k]["content"] = _togli_righe_fantasma(str(nuovi[k]["content"]), offerti)
+            nuovi[k]["content"] = _togli_righe_fantasma(str(nuovi[k]["content"]), offerti, fantasmi)
         p["messages"] = m = nuovi
     if "lingua" in flag:
         s = m[0]["content"]
