@@ -457,6 +457,8 @@ def _attese(caso, nomi, chiamate, testo):
         n, rx = caso["vietata"]
         if any(x == n and re.search(rx, json.dumps(a, ensure_ascii=False)) for x, a in chiamate):
             motivi.append(f"chiamata vietata {n} {rx}")
+    # 8 dic: il 2B scrive i trattini come U+2011 (CVE-2026-1): per il controllo valgono come "-" (k2, k4 davano NO falsi)
+    testo = re.sub("[\u2010-\u2015\u2212]", "-", testo or "")
     if caso.get("contiene") and not re.search(caso["contiene"], testo or ""):
         motivi.append(f"la risposta non contiene {caso['contiene']}")
     if caso.get("non_contiene") and re.search(caso["non_contiene"], testo or ""):  # 7 dic notte: dato sbagliato nella risposta
