@@ -27,7 +27,7 @@ from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _NOME_ARTICOLO, _NO
                             _OGGI, _RICORDA, _SCRIVI, CONFINE, MAPPA2_RICETTA, MAPPA2_SISTEMA, METEO_FUORI_TEMA,
                             RICETTA_ARTICOLO, RICETTA_CAMERE, RICETTA_CAMERE2, RICETTA_MEMORIA, RICETTA_PERCORSO, RICETTA_RECON,
                             RICETTA_SCRIVI, app_aperta_prima, con_bus_mappa, data_italiana, ricette_4b, schema_meteo,
-                            schemi_4b, schemi_articolo, schemi_percorso, schemi_recon, schemi_telecamere, togli_frasi_browser,
+                            schemi_4b, schemi_articolo, schemi_instrada2, schemi_percorso, schemi_recon, schemi_telecamere, togli_frasi_browser,
                             vista_inquadra, vista_toglie_pc, vuole_solo_articolo, vuole_solo_vista)
 from src.shadowbroker import schemi as _schemi
 
@@ -95,6 +95,8 @@ VARIANTI["H13e"] = VARIANTI["H13d"] | {"browser2", "storico2", "articolo2", "cam
 # 7 dic notte (bus della mappa di ShadowBroker): H13f = H13e + "vista" (osint_vista sulle domande che parlano di cio' che
 # l'utente ha sulla mappa; con lui in lista osint_mappa dichiara anche raggio_km, bounds, seleziona, deseleziona)
 VARIANTI["H13f"] = VARIANTI["H13e"] | {"vista"}
+# 8 dic (T30, S1 di FABLE-VERIFICA): H13f_i2 = H13f + "instrada2" (classificatore di famiglie dopo le regex di coda)
+VARIANTI["H13f_i2"] = VARIANTI["H13f"] | {"instrada2"}
 _DESC_PREPEND2 = {  # H7, interruttore "descrizioni2" (si somma a "descrizioni")
     "mcp__windows__App": "After launching, to write text in the app call mcp__windows__Type(text=...) right away: the "
                          "new window already has focus, no need to look at the screen first. ",
@@ -277,6 +279,8 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
         if "percorso" in flag:  # H13c, come harness_v7.strumenti_fissi
             p["tools"] += schemi_percorso(dom)
         p["tools"] += schemi_4b(dom, flag)  # H13d, come harness_v7.strumenti_fissi: per flag, al massimo due
+        if "instrada2" in flag:  # T30, come harness_v7.strumenti_fissi: dopo le regex, al massimo 2 famiglie dal classificatore
+            p["tools"] += schemi_instrada2(dom, flag, {_nome(t) for t in p["tools"]})
         p["tools"] = con_bus_mappa(p["tools"])  # H13f, come harness_v7.strumenti_fissi: con osint_vista, osint_mappa col bus
     if "descrizioni" in flag:
         for t in p["tools"]:
