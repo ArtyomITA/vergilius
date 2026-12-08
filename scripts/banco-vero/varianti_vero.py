@@ -28,7 +28,7 @@ from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _NOME_ARTICOLO, _NO
                             RICETTA_ARTICOLO, RICETTA_CAMERE, RICETTA_CAMERE2, RICETTA_MEMORIA, RICETTA_PERCORSO, RICETTA_RECON,
                             RICETTA_SCRIVI, app_aperta_prima, con_bus_mappa, data_italiana, ricette_4b, schema_meteo,
                             schemi_4b, schemi_articolo, schemi_percorso, schemi_recon, schemi_telecamere, togli_frasi_browser,
-                            vuole_solo_articolo, vuole_solo_vista)
+                            vista_inquadra, vista_toglie_pc, vuole_solo_articolo, vuole_solo_vista)
 from src.shadowbroker import schemi as _schemi
 
 _H1 = {"fresco", "tetto", "lingua", "pulisci"}
@@ -295,6 +295,8 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
             f["description"] = d
     if "browser" in flag and (not _NAVIGA.search(dom) or vuole_solo_articolo(dom, flag) or vuole_solo_vista(dom, flag)):  # H10d (+articolo2 H13e, +vista H13f), come harness_v7
         p["tools"] = [t for t in p["tools"] if not _nome(t).startswith("browser_")]
+    if vista_toglie_pc(dom, flag):  # H13f, come harness_v7: domanda sulla mappa senza parole di PC
+        p["tools"] = [t for t in p["tools"] if not _nome(t).startswith(("vista_", "mcp__windows__"))]
     if "pulisci" in flag:
         s = m[0]["content"]
         if s.startswith("The user is asking for map/navigation"):
@@ -338,7 +340,7 @@ def trasforma(p: dict, caso: dict, flag: set) -> dict:
         t = _OGGI.search(c) if "; in Italian: " not in c else None
         if t:
             m[k]["content"] = c[:t.end() - 1] + f"; in Italian: {data_italiana(c)})" + c[t.end():]
-    if "intenti" in flag:
+    if "intenti" in flag and not vista_inquadra(dom, flag):  # H13f: inquadrare con un raggio e' osint_mappa, come harness_v7
         p["tools"] = p["tools"] + [copy.deepcopy(INTENTO_MAPPA)]
     if "appunti" in flag and re.search(r"(?i)appunti|clipboard", dom) and not re.search(r"(?i)ricord|remember|memoria|memory", dom):
         p["tools"] = [t for t in p["tools"] if _nome(t) != "manage_memory"]
