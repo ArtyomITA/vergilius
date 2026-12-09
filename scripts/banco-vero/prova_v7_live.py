@@ -25,7 +25,7 @@ SICURI = ["v1", "v3", "n1", "n2", "n3", "n4", "n7", "n8", "n9", "e1", "e2", "e3"
           "u1", "u2", "o1", "o2", "o3", "o4", "o5", "p1", "p2", "p3", "p4", "p5", "p6",
           # 4b (7 dic notte): solo letture. Fuori st2 (cattura = scrive uno snapshot) e so2/so3 (aggiungi = scrive una sorveglianza)
           "ce1", "ce2", "ce3", "ce4", "ce5", "st1", "st3", "st4", "st5", "ri1", "ri2", "ri3", "ri4", "ri5",
-          "ra1", "ra2", "ra3", "ra4", "ra5", "sa1", "sa2", "sa3", "sa4", "sa5", "so1", "so4", "so5",
+          "ra1", "ra2", "ra3", "ra4", "ra5", "ra6", "ra7", "ra8", "ra9", "ra10", "ra11", "sa1", "sa2", "sa3", "sa4", "sa5", "so1", "so4", "so5",
           "sr1", "sr2", "sr3", "sr4", "sr5",
           # vista (7 dic notte, bus della mappa): servono il cruscotto aperto in un browser e il backend SB con il bus
           "vi1", "vi2", "vi3", "vi4", "vi5", "vi6", "vi7", "vi8", "vi9"]  # + o/p (articolo, percorso): letture e vista
