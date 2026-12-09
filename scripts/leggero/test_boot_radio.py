@@ -4,6 +4,7 @@ server di file finto in locale, cartella dati temporanea: nessuna rete, nessun f
 Uso: python scripts/leggero/test_boot_radio.py   (exit 0 = ok)"""
 import http.client
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -160,6 +161,11 @@ html = (RAIZ / "boot" / "boot.html").read_text(encoding="utf-8")
 ok('id="radio" hidden' in html and "<details" in html, "boot.html: sezione Radio nascosta di default, chiusa")
 ok("confirm: !!it.needs_ok" in html and "window.confirm(" in html, "boot.html: i file grandi chiedono prima conferma")
 ok(html.count("radioCarica()") >= 2 and "fetch('/api/radio'" in html, "boot.html: legge /api/radio")
+tag = re.search(r'<details[^>]*id="radio"[^>]*>', html).group(0)
+ok(not re.search(r"\bopen\b", tag), "boot.html: il tag <details> del passo Radio non ha l'attributo open (chiuso)")
+funzione = html[html.index("function radioScarica("):]
+guardia = re.search(r"if \(it\.needs_ok && !window\.confirm\([^;]*\)\) return;", funzione)
+ok(guardia and guardia.end() < funzione.index("fetch('/api/radio/scarica'"), "boot.html: la conferma (se rifiutata, si esce) viene PRIMA della richiesta di scarico")
 
 srv.shutdown()
 file_srv.shutdown()
