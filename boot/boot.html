@@ -121,6 +121,33 @@
   .avviso.on { display: block; }
   .foot { margin-top: 22px; text-align: center; font-size: .7rem; color: var(--dim); }
   @media (max-width: 640px) { .loader { grid-template-columns: 1fr; justify-items: center; } .card { padding: 26px 20px; } }
+
+  /* passo "Radio": dati facoltativi, chiuso di default, mai bloccante */
+  .radio { margin-top: 20px; border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); border-radius: 10px; background: var(--bg); }
+  .radio > summary { cursor: pointer; padding: 10px 14px; font-size: .8rem; color: var(--dim); list-style: none; display: flex; gap: 10px; align-items: center; }
+  .radio > summary::-webkit-details-marker { display: none; }
+  .radio > summary::before { content: '+'; color: var(--brand); width: 1ch; }
+  .radio[open] > summary::before { content: '-'; }
+  .radio > summary:hover, .radio > summary:focus-visible { color: var(--fg); outline: none; }
+  .radio .rs { margin-left: auto; font-size: .68rem; color: var(--accent); }
+  .rbody { padding: 2px 14px 14px; }
+  .rn { font-size: .74rem; line-height: 1.5; color: var(--dim); margin-bottom: 8px; }
+  .rdir { font-size: .72rem; color: var(--dim); margin-bottom: 12px; word-break: break-all; }
+  .rl { list-style: none; display: grid; gap: 8px; }
+  .rl li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 16px; align-items: start; padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent); border-radius: 8px; background: var(--panel); }
+  .rl .t { font-size: .8rem; font-weight: 600; color: var(--fg); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .rl .m { grid-column: 1; font-size: .7rem; color: var(--dim); line-height: 1.5; }
+  .rl .m a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .rl .a { grid-row: 1 / span 3; grid-column: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 150px; }
+  .chip { display: inline-block; font-size: .6rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; border: 1px solid; border-radius: 4px; padding: 1px 6px; color: var(--dim); }
+  .chip.ok { color: #50fa7b; } .chip.wait { color: var(--accent); } .chip.big { color: #ffb86c; }
+  .bar { width: 150px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--brand) 18%, transparent); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--brand); transition: width .4s; }
+  .rpct { font-size: .68rem; color: var(--dim); }
+  .rerr { display: none; margin-top: 10px; padding: 8px 10px; border: 1px solid #ff5370; border-radius: 7px; color: #ff8aa0; font-size: .74rem; }
+  .rerr.on { display: block; }
+  @media (max-width: 640px) { .rl li { grid-template-columns: 1fr; } .rl .a { grid-row: auto; grid-column: 1; align-items: flex-start; } }
 </style>
 </head>
 <body>
@@ -177,6 +204,15 @@
     </div>
   </div>
   <div class="err" id="err"></div>
+  <details class="radio" id="radio" hidden>
+    <summary>Radio: dati opzionali <span class="rs" id="radio-sum"></span></summary>
+    <div class="rbody">
+      <p class="rn">Servono solo per leggere le reti radio di un altro paese. Vergilius parte lo stesso senza. Niente si scarica da solo: ogni file parte quando premi il suo pulsante, e i file grandi chiedono prima una conferma. Lo scarico continua anche se lasci questa pagina.</p>
+      <div class="rdir" id="radio-dir"></div>
+      <ul class="rl" id="radio-lista"></ul>
+      <div class="rerr" id="radio-err"></div>
+    </div>
+  </details>
   <div class="foot">ShadowBroker :3000 · Vergilius :7000 · questo boot :7001</div>
 </div>
 
@@ -365,6 +401,85 @@
       '<a href="#" data-annulla>Annulla</a>.');
   });
 
+  // --- passo "Radio" (T43): dati facoltativi, mai bloccanti. Il boot non scarica nulla da solo. ---
+  var radioEl = document.getElementById('radio'), radioLista = document.getElementById('radio-lista');
+  var radioSum = document.getElementById('radio-sum'), radioDir = document.getElementById('radio-dir'), radioErr = document.getElementById('radio-err');
+  var radioInVolo = false;
+
+  function mb(n) {
+    if (!n) return 'peso non dichiarato';
+    return n >= 1e9 ? (n / 1e9).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' GB'
+                    : (n / 1e6).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' MB';
+  }
+  function chip(testo, classe) {
+    var c = document.createElement('span'); c.className = 'chip ' + (classe || ''); c.textContent = testo; return c;
+  }
+  var STATI = { in_repo: ['nel repository', 'ok'], auto: ['automatico', 'ok'], online: ['online, nessun file', ''],
+                present: ['sul disco', 'ok'], partial: ['parziale', 'wait'], missing: ['da scaricare', ''] };
+
+  function radioRiga(it, d) {
+    var li = document.createElement('li');
+    var t = document.createElement('div'); t.className = 't';
+    var nome = document.createElement('span'); nome.textContent = it.name; t.appendChild(nome);
+    var st = STATI[it.state] || [it.state, ''];
+    t.appendChild(chip(st[0], st[1]));
+    if (it.needs_ok) t.appendChild(chip('file grande', 'big'));
+    li.appendChild(t);
+    var m = document.createElement('div'); m.className = 'm';
+    m.appendChild(document.createTextNode((it.what_it || it.what) + ' '));
+    m.appendChild(document.createElement('br'));
+    m.appendChild(document.createTextNode((it.size_bytes ? mb(it.size_bytes) + ' · ' : '') + 'licenza: ' + (it.licence_it || it.licence) + ' · '));
+    var url = it.info_url || it.link;
+    if (url && /^https?:\/\//.test(url)) {
+      var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = new URL(url).hostname; m.appendChild(a);
+    }
+    li.appendChild(m);
+    var az = document.createElement('div'); az.className = 'a';
+    var attivo = d && d.id === it.id && d.phase === 'downloading';
+    if (it.via === 'wizard' && !it.present) {
+      if (attivo) {
+        var bar = document.createElement('div'); bar.className = 'bar'; var i = document.createElement('i');
+        var p = d.total ? Math.min(100, Math.round(d.bytes / d.total * 100)) : 0; i.style.width = p + '%'; bar.appendChild(i); az.appendChild(bar);
+        var tx = document.createElement('div'); tx.className = 'rpct'; tx.textContent = mb(d.bytes) + (d.total ? ' di ' + mb(d.total) + ' (' + p + '%)' : ''); az.appendChild(tx);
+      } else {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'b quieto';
+        b.textContent = (it.state === 'partial' ? 'Riprendi ' : 'Scarica ') + mb(it.size_bytes);
+        b.disabled = radioInVolo || (d && d.phase === 'downloading');
+        b.addEventListener('click', function () { radioScarica(it); });
+        az.appendChild(b);
+        if (d && d.id === it.id && d.phase === 'error') { var e = document.createElement('div'); e.className = 'rpct'; e.textContent = 'ultimo tentativo: ' + d.error; az.appendChild(e); }
+      }
+    }
+    li.appendChild(az);
+    return li;
+  }
+
+  function radioRender(s) {
+    if (!s || !s.available) { radioEl.hidden = true; return; }
+    radioEl.hidden = false;
+    radioDir.textContent = 'Cartella: ' + s.dir + (s.free_bytes != null ? ' · liberi ' + mb(s.free_bytes) : '');
+    var wiz = s.items.filter(function (x) { return x.via === 'wizard'; });
+    radioSum.textContent = 'file nazionali: ' + wiz.filter(function (x) { return x.present; }).length + ' su ' + wiz.length;
+    radioLista.innerHTML = '';
+    s.items.forEach(function (it) { radioLista.appendChild(radioRiga(it, s.download)); });
+    if (s.download && s.download.phase === 'downloading') setTimeout(radioCarica, 1000);
+  }
+
+  function radioCarica() {
+    fetch('/api/radio', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(radioRender).catch(function () {});
+  }
+
+  function radioScarica(it) {
+    if (it.needs_ok && !window.confirm(it.name + ' pesa ' + mb(it.size_bytes) + '.\n\nScaricarlo occupa la connessione per un bel po\' e lo spazio sul disco. Vuoi scaricarlo adesso?')) return;
+    radioInVolo = true; radioErr.classList.remove('on');
+    fetch('/api/radio/scarica', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: it.id, confirm: !!it.needs_ok }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || r.status); return j; }); })
+      .catch(function (e) { radioErr.textContent = 'Scarico non partito: ' + e.message; radioErr.classList.add('on'); })
+      .then(function () { radioInVolo = false; radioCarica(); });
+  }
+
+  radioCarica();
   poll();
 })();
 </script>

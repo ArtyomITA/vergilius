@@ -21,6 +21,7 @@ Uso: python boot\vergilius_boot.py [--open]
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -512,6 +513,41 @@ def stato_rapido() -> dict:
     return s
 
 
+# --- Passo "Radio": dati facoltativi per leggere le reti radio di un paese (T43) ---------------------------------
+# Il registro e lo scarico stanno in ShadowBroker (stdlib pura); qui si caricano dal file e si espongono due rotte.
+# Non blocca mai l'avvio: se il file non c'e' (ShadowBroker piu' vecchio) la sezione resta nascosta.
+RADIO_DATI_PY = WORKSPACE / "shadowbroker" / "backend" / "services" / "radio_dati.py"
+_RADIO = None
+
+
+def _radio():
+    global _RADIO
+    if _RADIO is None and RADIO_DATI_PY.is_file():
+        spec = importlib.util.spec_from_file_location("radio_dati", RADIO_DATI_PY)
+        modulo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        _RADIO = modulo
+    return _RADIO
+
+
+def radio_stato() -> dict:
+    try:
+        m = _radio()
+        if m is None:
+            return {"available": False, "reason": "questo ShadowBroker non ha ancora il registro dei dati radio"}
+        return {"available": True, **m.status()}
+    except Exception as e:  # il passo e' facoltativo: un registro rotto si dice, non ferma il boot
+        return {"available": False, "reason": f"registro dei dati radio non leggibile ({type(e).__name__}: {str(e)[:160]})"}
+
+
+def radio_scarica(corpo: dict) -> dict:
+    """Avvia lo scarico di un file del registro. I file grandi partono solo con confirm=true, mandato dopo il si' dell'utente."""
+    m = _radio()
+    if m is None:
+        raise ValueError("i dati radio non sono disponibili in questo ShadowBroker")
+    return m.start_download(corpo.get("id"), confirm=corpo.get("confirm") is True)
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):  # silenzio
         pass
@@ -525,7 +561,15 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _locale(self) -> bool:
+        """Solo la pagina del boot: Host e Origin di questo server (contro altre pagine del browser e il DNS rebinding)."""
+        ok = (f"127.0.0.1:{PORTA}", f"localhost:{PORTA}")
+        origine = self.headers.get("Origin")
+        return (self.headers.get("Host") or "").lower() in ok and (origine is None or origine.lower() in {f"http://{h}" for h in ok})
+
     def do_GET(self):
+        if self.path.split("?")[0] == "/api/radio":
+            return self._json(200, radio_stato()) if self._locale() else self._json(403, {"detail": "solo dalla pagina del boot"})
         if self.path.startswith("/api/status"):
             return self._json(200, stato_rapido())
         if self.path in ("/", "/index.html"):
@@ -540,6 +584,23 @@ class H(BaseHTTPRequestHandler):
         self.send_response(404); self.end_headers()
 
     def do_POST(self):
+        if self.path.split("?")[0] == "/api/radio/scarica":
+            try:  # il corpo si legge sempre, anche prima di un 403: chiudere con byte non letti fa cadere la risposta su Windows
+                n = min(max(int(self.headers.get("Content-Length") or 0), 0), 65536)
+            except ValueError:
+                n = 0
+            grezzo = self.rfile.read(n)
+            if not self._locale() or "application/json" not in (self.headers.get("Content-Type") or "").lower():
+                return self._json(403, {"detail": "solo dalla pagina del boot"})
+            try:
+                corpo = json.loads(grezzo or b"{}")
+                if not isinstance(corpo, dict):
+                    raise ValueError("corpo non valido")
+                return self._json(200, radio_scarica(corpo))
+            except ValueError as e:
+                return self._json(422, {"detail": str(e)})
+            except RuntimeError as e:
+                return self._json(409, {"detail": str(e)})
         if self.path.startswith("/api/profile"):
             n = int(self.headers.get("Content-Length") or 0)
             try:
