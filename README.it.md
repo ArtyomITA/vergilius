@@ -64,7 +64,7 @@ Ogni fatto ha la sua fonte e la sua data. Quando un numero non è nei dati, la r
 
 ## Cosa sa fare
 
-**Capire cosa succede.** Una mappa dal vivo con livelli per aerei (militari, privati, tracciati), navi, satelliti, terremoti, incendi, allerte meteo, vulcani, qualità dell'aria, disturbi GPS, blackout di rete, basi militari, centrali, data center, telecamere pubbliche e minacce informatiche. Notizie per soggetto e per luogo, allerte INGV e MeteoAlarm, mercati, contratti militari, movimenti degli insider, archivio storico degli eventi. L'assistente chiama le fonti da solo quando la domanda lo richiede.
+**Capire cosa succede.** Una mappa dal vivo con livelli per aerei (militari, privati, tracciati), navi, satelliti, terremoti, incendi, allerte meteo, vulcani, qualità dell'aria, disturbi GPS, blackout di rete, basi militari, centrali, data center, telecamere pubbliche e minacce informatiche. Notizie per soggetto e per luogo, allerte INGV, MeteoAlarm e il bollettino della Protezione Civile (zone gialle, arancioni e rosse per oggi e domani, disegnate sulla mappa coi loro confini veri), mercati, contratti militari, movimenti degli insider, archivio storico degli eventi. L'assistente chiama le fonti da solo quando la domanda lo richiede.
 
 **"Che succede qui?"** Una domanda che legge cosa sta mostrando la tua mappa in questo momento e risponde con un elenco numerato: cosa c'è intorno, a che distanza, da quale fonte, a che ora, e cosa manca. Dici "2" e apre la seconda voce.
 
@@ -290,7 +290,7 @@ Vergilius poggia sul lavoro di altri, e ne sono grato:
 - **[llama.cpp](https://github.com/ggml-org/llama.cpp)** (MIT) e **[llama-swap](https://github.com/mostlygeek/llama-swap)** (MIT): il motore che fa girare il modello e lo scambiatore che lo serve.
 - **[Liquid AI](https://www.liquid.ai)**: LFM3-1.7B e LFM3-VL-2B, i modelli da cui è fuso Liquid Fusion VL 2B (LFM Open License v1.0).
 - **[ChromaDB](https://github.com/chroma-core/chroma)** (Apache-2.0): memorie e documenti indicizzati.
-- I dati aperti dietro la mappa: INGV, MeteoAlarm, GDELT, OpenSky, USGS, NASA FIRMS, KiwiSDR, OpenStreetMap contributors, e gli altri elencati con le loro licenze in `shadowbroker/DATA-ATTRIBUTION.md`.
+- I dati aperti dietro la mappa: INGV, MeteoAlarm, il bollettino della Protezione Civile (CC BY 4.0, Dipartimento della Protezione Civile), GDELT, OpenSky, USGS, NASA FIRMS, KiwiSDR, OpenStreetMap contributors, e gli altri elencati con le loro licenze in `shadowbroker/DATA-ATTRIBUTION.md`.
 
 L'elenco completo dei componenti e delle licenze è in [`NOTICE.md`](NOTICE.md).
 
@@ -301,7 +301,7 @@ Se Vergilius ti serve per il tuo lavoro, citalo:
 ```bibtex
 @software{iancu2026vergilius,
   author = {Iancu, Adrian Ciprian},
-  title  = {Vergilius: an OSINT emergency harness for a 2B model on a modest PC},
+  title  = {Vergilius: an OSINT emergency harness on Liquid Fusion VL 2B},
   year   = {2026},
   url    = {https://github.com/ArtyomITA/vergilius}
 }
