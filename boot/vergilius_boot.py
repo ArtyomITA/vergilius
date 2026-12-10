@@ -76,6 +76,9 @@ def _impostazioni_odysseus() -> dict:
     return {k: v for k, v in valori.items() if k not in os.environ}
 LOG_DIR = WORKSPACE / "logs"
 PAGINA = Path(__file__).resolve().parent / "boot.html"
+# T52 n.19: i due pesi di Fira Code della pagina, serviti da qui (da :7000 il browser li bloccava per CORS)
+FONT_DIR = WORKSPACE / "odysseus" / "static" / "fonts"
+FONT_OK = ("FiraCode-Regular.woff2", "FiraCode-SemiBold.woff2")
 
 P_SB, P_CHAT, P_LITE, P_FULL = "shadowbroker", "vergilius-chat", "vergilius-lite", "full"
 PROFILI = {P_SB, P_CHAT, P_LITE, P_FULL}
@@ -572,6 +575,20 @@ class H(BaseHTTPRequestHandler):
             return self._json(200, radio_stato()) if self._locale() else self._json(403, {"detail": "solo dalla pagina del boot"})
         if self.path.startswith("/api/status"):
             return self._json(200, stato_rapido())
+        if self.path.startswith("/font/"):
+            nome = self.path[len("/font/"):].split("?")[0]
+            f = FONT_DIR / nome if nome in FONT_OK else None  # solo i nomi della lista: niente percorsi
+            if f is None or not f.is_file():
+                self.send_response(404); self.end_headers()
+                return
+            b = f.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "font/woff2")
+            self.send_header("Content-Length", str(len(b)))
+            self.send_header("Cache-Control", "max-age=86400")
+            self.end_headers()
+            self.wfile.write(b)
+            return
         if self.path in ("/", "/index.html"):
             b = PAGINA.read_bytes()
             self.send_response(200)

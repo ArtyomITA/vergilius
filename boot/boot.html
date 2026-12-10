@@ -11,8 +11,10 @@
      Fira Code, accento viola). I valori sono quelli del tema di default di
      Odysseus per quel look: se l'utente ha personalizzato, la pagina del boot
      e' comunque coerente perche' vive un istante prima di Odysseus stesso. */
-  @font-face { font-family: 'Fira Code'; font-weight: 400; font-display: swap; src: url('http://127.0.0.1:7000/static/fonts/FiraCode-Regular.woff2') format('woff2'); }
-  @font-face { font-family: 'Fira Code'; font-weight: 600; font-display: swap; src: url('http://127.0.0.1:7000/static/fonts/FiraCode-SemiBold.woff2') format('woff2'); }
+  /* T52 n.19: i caratteri li serve il boot stesso (/font/, stessa origine): da :7000 il browser
+     li bloccava per CORS (4 errori a ogni apertura) e la pagina ripiegava su un altro carattere. */
+  @font-face { font-family: 'Fira Code'; font-weight: 400; font-display: swap; src: url('/font/FiraCode-Regular.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Code'; font-weight: 600; font-display: swap; src: url('/font/FiraCode-SemiBold.woff2') format('woff2'); }
   :root {
     --bg: #0a0a0f; --fg: #9cdef2; --panel: #0e0e16; --border: #5b2b8a;
     --brand: #c678dd; --accent: #22d3ee; --dim: color-mix(in srgb, var(--fg) 55%, transparent);
@@ -93,7 +95,8 @@
   .comp li.ready .dot { background: #50fa7b; box-shadow: 0 0 8px #50fa7b; }
   .comp li.error .dot { background: #ff5370; box-shadow: 0 0 8px #ff5370; }
   .comp li.ready { color: var(--dim); }
-  .comp .lb { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* T52 n.20: l'etichetta lunga ("RAG, memoria, modelli e strumenti MCP") va a capo, non si taglia coi puntini */
+  .comp .lb { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
   .comp .dt { font-size: .68rem; color: var(--dim); white-space: nowrap; }
   @keyframes pulse { 50% { opacity: .35; transform: scale(.7) } }
   .fase { margin-top: 14px; font-size: .78rem; color: var(--dim); }
@@ -121,6 +124,21 @@
   .avviso.on { display: block; }
   .foot { margin-top: 22px; text-align: center; font-size: .7rem; color: var(--dim); }
   @media (max-width: 640px) { .loader { grid-template-columns: 1fr; justify-items: center; } .card { padding: 26px 20px; } }
+  /* T52 n.21: a 1366x768 la scelta del profilo con lo stack acceso usciva di 58 px (la riga in fondo
+     restava sotto la piega). Sugli schermi bassi margini e righe piu' stretti: stessi contenuti. */
+  @media (max-height: 800px) {
+    body { padding: 12px 24px; }
+    .card { padding: 18px 28px 16px; }
+    .sub { margin-bottom: 12px; }
+    .avviso { margin-bottom: 10px; }
+    .p { min-height: 0; padding: 12px 14px; gap: 6px; }
+    .comp { gap: 4px; }
+    .comp li { padding: 3px 9px; }
+    .fase, .apri { margin-top: 8px; }
+    .profili:not([hidden]) + .loader.on { margin-top: 14px; }
+    .radio { margin-top: 12px; }
+    .foot { margin-top: 12px; }
+  }
 
   /* passo "Radio": dati facoltativi, chiuso di default, mai bloccante */
   .radio { margin-top: 20px; border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); border-radius: 10px; background: var(--bg); }
