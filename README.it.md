@@ -29,7 +29,7 @@ di **[Adrian Ciprian Iancu](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a
 
 Vergilius mette insieme tre cose che di solito stanno separate: un modello linguistico che gira sulla tua scheda video, una raccolta di fonti aperte per capire cosa sta succedendo nel mondo, e un'interfaccia che le tiene insieme. Nessuna chiave API verso un fornitore di intelligenza artificiale, nessuna conversazione che esce dal computer, nessun abbonamento.
 
-È pensato per **macchine modeste**. Usa un solo modello per tutto: [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B), che ho fatto fondendo LFM3-1.7B e LFM3-VL-2B di Liquid AI e riparando la fusione. Scrive, usa gli strumenti, guarda lo schermo e le immagini e clicca dove serve.
+È pensato per **macchine modeste**. Usa un solo modello per tutto: [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B), il mio modello: a parità di peso il modello piccolo più completo che si possa usare oggi, l'unico 2B con visione sul podio in tutti i 10 benchmark che ho confrontato, 5 volte primo (chiamata di strumenti, clic su schermi veri, istruzioni rigorose). Gira su PC, CPU e smartphone. Scrive, usa gli strumenti, guarda lo schermo e le immagini e clicca dove serve.
 
 ## Per chi è
 

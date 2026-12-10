@@ -29,7 +29,7 @@ by **[Adrian Ciprian Iancu](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a
 
 Vergilius puts together three things that usually live apart: a language model that runs on your own graphics card, a collection of open sources to understand what is happening in the world, and an interface that ties them together. No API key to an AI provider, no conversation leaving your computer, no subscription.
 
-It is built for **modest machines**. One model does everything: [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B), which I made by merging Liquid AI's LFM3-1.7B and LFM3-VL-2B and repairing the merge. It writes, calls the tools, looks at the screen and at images, and clicks where it needs to.
+It is built for **modest machines**. One model does everything: [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B), my model: pound for pound the most complete small model you can run today, the only 2B vision model on the podium in all 10 benchmarks I compared, 5 of them first (tool calling, clicking on real screens, strict instructions). It runs on PC, CPU and smartphone. It writes, calls the tools, looks at the screen and at images, and clicks where it needs to.
 
 ## Who it is for
 
