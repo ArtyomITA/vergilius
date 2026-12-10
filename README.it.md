@@ -4,13 +4,13 @@
 
 ### Un assistente che vive sul tuo computer, legge il mondo e non chiede il permesso a nessuno.
 
-Un harness OSINT per le emergenze su un PC modesto: un solo modello da 2 miliardi di parametri su una sola scheda video, una mappa dal vivo con radio, notizie, allerte e telecamere. Il modello e le tue conversazioni restano sul tuo computer.
+Un harness OSINT per le emergenze, fatto apposta per rilevare i movimenti di guerra e le crisi mentre succedono, che gira sul mio modello, [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B) (modello per PC, CPU e smartphone): una mappa dal vivo con voli militari, navi da guerra, disturbi GPS, radio, notizie, allerte e telecamere. Il modello e le tue conversazioni restano sul tuo computer.
 
 di **[Adrian Ciprian Iancu](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a477391)** · [GitHub](https://github.com/ArtyomITA) · [Hugging Face](https://huggingface.co/adriandj3) · [LinkedIn](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a477391) · [YouTube](https://www.youtube.com/@artyomadriandj3) · [Instagram](https://www.instagram.com/artyomita) · [TikTok](https://www.tiktok.com/@artyomita) · [Sito](https://artyomita.github.io/)
 
 [![Licenza: AGPL-3.0](https://img.shields.io/badge/licenza-AGPL--3.0-blue)](LICENSE)
 [![Modello su Hugging Face](https://img.shields.io/badge/modello-Liquid%20Fusion%20VL%202B-yellow?logo=huggingface&logoColor=white)](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B)
-[![GPU: GTX 1080, 8 GB](https://img.shields.io/badge/GPU-GTX%201080%20%C2%B7%208%20GB-76B900?logo=nvidia&logoColor=white)](#come-si-avvia)
+[![Gira su PC, CPU e smartphone](https://img.shields.io/badge/runs%20on-PC%20%C2%B7%20CPU%20%C2%B7%20smartphone-76B900)](#come-si-avvia)
 [![Open source](https://img.shields.io/badge/open%20source-local--first-brightgreen?logo=opensourceinitiative&logoColor=white)](#crediti)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](#come-si-avvia)
 [![Lingua: English e Italiano](https://img.shields.io/badge/lingua-English%20%C2%B7%20Italiano-lightgrey)](README.md)
@@ -19,7 +19,7 @@ di **[Adrian Ciprian Iancu](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a
 
 <img src="docs/img/vergilius-map.png" alt="Vergilius: la chat a sinistra risponde a cosa succede a Catania, la mappa ShadowBroker a destra è centrata sulla città" width="100%">
 
-<sub>Una domanda, una mappa. Ho chiesto cosa succede a Catania: il modello ha chiamato uno strumento, ha risposto dal risultato e la mappa si è spostata lì. Lo stesso modello da 2B guida la chat e la mappa, con livelli per voli, navi, terremoti, allerte, telecamere e ricevitori radio.</sub>
+<sub>Una domanda, una mappa. Ho chiesto cosa succede a Catania: il modello ha chiamato uno strumento, ha risposto dal risultato e la mappa si è spostata lì. Liquid Fusion VL 2B guida sia la chat sia la mappa, con livelli per voli, navi, terremoti, allerte, telecamere e ricevitori radio.</sub>
 
 </div>
 
@@ -29,7 +29,7 @@ di **[Adrian Ciprian Iancu](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a
 
 Vergilius mette insieme tre cose che di solito stanno separate: un modello linguistico che gira sulla tua scheda video, una raccolta di fonti aperte per capire cosa sta succedendo nel mondo, e un'interfaccia che le tiene insieme. Nessuna chiave API verso un fornitore di intelligenza artificiale, nessuna conversazione che esce dal computer, nessun abbonamento.
 
-È pensato per **macchine modeste**. Usa un solo modello per tutto: [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B), che ho fatto fondendo LFM3-1.7B e LFM3-VL-2B di Liquid AI e riparando la fusione. Scrive, usa gli strumenti, guarda lo schermo e le immagini e clicca dove serve. Se hai una scheda con 8 GB di memoria video, Vergilius gira: lo sviluppo su una GeForce GTX 1080 del 2016.
+È pensato per **macchine modeste**. Usa un solo modello per tutto: [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B), che ho fatto fondendo LFM3-1.7B e LFM3-VL-2B di Liquid AI e riparando la fusione. Scrive, usa gli strumenti, guarda lo schermo e le immagini e clicca dove serve.
 
 ## Per chi è
 

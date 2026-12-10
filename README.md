@@ -4,13 +4,13 @@
 
 ### An assistant that lives on your computer, reads the world and asks nobody's permission.
 
-An OSINT emergency harness for a modest PC: one 2B model on one graphics card, a live map with radio, news, alerts and cameras. The model and your conversations stay on your machine.
+An OSINT emergency harness built to spot war movements and crises as they happen, running on my own model, [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B) (model for PC, CPU and smartphone): a live map with military flights, warships, GPS jamming, radio, news, alerts and cameras. The model and your conversations stay on your machine.
 
 by **[Adrian Ciprian Iancu](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a477391)** · [GitHub](https://github.com/ArtyomITA) · [Hugging Face](https://huggingface.co/adriandj3) · [LinkedIn](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a477391) · [YouTube](https://www.youtube.com/@artyomadriandj3) · [Instagram](https://www.instagram.com/artyomita) · [TikTok](https://www.tiktok.com/@artyomita) · [Site](https://artyomita.github.io/)
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Model on Hugging Face](https://img.shields.io/badge/model-Liquid%20Fusion%20VL%202B-yellow?logo=huggingface&logoColor=white)](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B)
-[![GPU: GTX 1080, 8 GB](https://img.shields.io/badge/GPU-GTX%201080%20%C2%B7%208%20GB-76B900?logo=nvidia&logoColor=white)](#how-to-run-it)
+[![Runs on PC, CPU and smartphone](https://img.shields.io/badge/runs%20on-PC%20%C2%B7%20CPU%20%C2%B7%20smartphone-76B900)](#how-to-run-it)
 [![Open source](https://img.shields.io/badge/open%20source-local--first-brightgreen?logo=opensourceinitiative&logoColor=white)](#credits)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](#how-to-run-it)
 [![Language: English and Italian](https://img.shields.io/badge/language-English%20%C2%B7%20Italiano-lightgrey)](README.it.md)
@@ -19,7 +19,7 @@ by **[Adrian Ciprian Iancu](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a
 
 <img src="docs/img/vergilius-map.png" alt="Vergilius: the chat on the left answers what is happening in Catania, the ShadowBroker map on the right is centered on the city" width="100%">
 
-<sub>One question, one map. I asked what is happening in Catania: the model called a tool, answered from the result, and the map moved there. The same 2B model drives the chat and the map, with layers for flights, ships, earthquakes, alerts, cameras and radio receivers.</sub>
+<sub>One question, one map. I asked what is happening in Catania: the model called a tool, answered from the result, and the map moved there. Liquid Fusion VL 2B drives both the chat and the map, with layers for flights, ships, earthquakes, alerts, cameras and radio receivers.</sub>
 
 </div>
 
@@ -29,7 +29,7 @@ by **[Adrian Ciprian Iancu](https://www.linkedin.com/in/adrian-ciprian-iancu-a2a
 
 Vergilius puts together three things that usually live apart: a language model that runs on your own graphics card, a collection of open sources to understand what is happening in the world, and an interface that ties them together. No API key to an AI provider, no conversation leaving your computer, no subscription.
 
-It is built for **modest machines**. One model does everything: [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B), which I made by merging Liquid AI's LFM3-1.7B and LFM3-VL-2B and repairing the merge. It writes, calls the tools, looks at the screen and at images, and clicks where it needs to. If you have a card with 8 GB of video memory, Vergilius runs: I develop it on a GeForce GTX 1080 from 2016.
+It is built for **modest machines**. One model does everything: [Liquid Fusion VL 2B](https://huggingface.co/adriandj3/Liquid-Fusion-VL-2B), which I made by merging Liquid AI's LFM3-1.7B and LFM3-VL-2B and repairing the merge. It writes, calls the tools, looks at the screen and at images, and clicks where it needs to.
 
 ## Who it is for
 
