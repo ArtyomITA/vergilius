@@ -57,6 +57,9 @@ Every fact comes with its source and its date. When a number is not in the data,
 <td width="50%"><img src="docs/img/vergilius-chat.png" alt="A question in the chat, the tool the model called, and its answer"><br><sub><b>Ask in plain words.</b> The chat shows the tool the model called and the answer it built from the result.</sub></td>
 <td width="50%"><img src="docs/img/vergilius-radio.png" alt="A public radio receiver near Milan on the map, with its card: place, antenna, bands and the TUNE IN button"><br><sub><b>Radio.</b> Ask for the receivers near a city and the antennas appear on the map. Pick one and its card gives place, antenna and bands, with TUNE IN.</sub></td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/img/vergilius-here.png" alt="What is happening here: a table of weather alerts and military bases near Catania, with the map on Catania" width="100%"><br><sub><b>"What is happening here?"</b> It reads where your map is and answers with what it found nearby, each row with its source and time, and says what it checked and found nothing.</sub></td>
+</tr>
 </table>
 
 <img src="docs/img/vergilius-radio.gif" alt="Asking for the public KiwiSDR receivers near Milan, the antennas lighting up on the map, one selected, TUNE IN, and the first-use notice for KiwiSDR receivers" width="100%">

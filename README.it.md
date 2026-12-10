@@ -57,6 +57,9 @@ Ogni fatto ha la sua fonte e la sua data. Quando un numero non è nei dati, la r
 <td width="50%"><img src="docs/img/vergilius-chat.png" alt="Una domanda in chat, lo strumento chiamato dal modello e la sua risposta"><br><sub><b>Chiedi con parole tue.</b> La chat mostra lo strumento che il modello ha chiamato e la risposta costruita dal risultato.</sub></td>
 <td width="50%"><img src="docs/img/vergilius-radio.png" alt="Un ricevitore radio pubblico vicino a Milano sulla mappa, con la sua scheda: luogo, antenna, bande e il pulsante TUNE IN"><br><sub><b>Radio.</b> Chiedi i ricevitori vicino a una città e le antenne compaiono sulla mappa. Ne scegli una e la sua scheda dà luogo, antenna e bande, con TUNE IN.</sub></td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/img/vergilius-here.png" alt="Cosa succede qui: tabella di allerte meteo e basi militari vicino a Catania, con la mappa su Catania" width="100%"><br><sub><b>"Cosa succede qui?"</b> Legge dove sta la tua mappa e risponde con quello che ha trovato vicino, ogni riga con fonte e ora, e dice cosa ha controllato senza trovare niente.</sub></td>
+</tr>
 </table>
 
 <img src="docs/img/vergilius-radio.gif" alt="La richiesta dei ricevitori KiwiSDR pubblici vicino a Milano, le antenne che si accendono sulla mappa, una scelta, TUNE IN e l'avviso di primo uso dei ricevitori KiwiSDR" width="100%">
