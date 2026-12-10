@@ -44,6 +44,7 @@ What it does for someone who just wants to know what is going on, right now, wit
 | The ground shook | *"What is happening in Catania?"* | The quakes INGV just recorded, how far each one is, at what time, the military bases around, as a numbered list. Say "1" and the map opens it. |
 | Something big happened somewhere | *"What's going on in the world?"* | The global threat level, the sentiment, the peak of military flights, with the date and the source. |
 | A boat in trouble | *"Which frequencies do the rescuers at sea use?"* | The distress frequencies from the plan (VHF channel 16 and 70, 2182 kHz, digital calling), each marked public or private, and how many more entries exist and how to get them. |
+| A storm or a flood is coming | *"Is there a Protezione Civile alert in Naples?"* | The official zone and its colour for hydrogeological, hydraulic and thunderstorm risk, today and tomorrow, with the bulletin's date and its source. |
 | The internet is shaky and you want to hear what is out there | *"Let me hear the truckers near Milan"* | The CB frequency and the nearest free receivers, closest first, with how many slots each has free. |
 | You are not sure it was really three hours ago | *"How was the situation three hours ago?"* | The map recordings it has, and when it does not have one near that time it says so instead of guessing. |
 

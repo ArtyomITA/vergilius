@@ -44,6 +44,7 @@ Cosa fa per chi vuole solo sapere cosa sta succedendo, adesso, senza imparare ni
 | Ha tremato la terra | *"Che succede a Catania?"* | I terremoti che l'INGV ha appena registrato, a che distanza e a che ora, le basi militari intorno, in un elenco numerato. Dici "1" e la mappa lo apre. |
 | È successo qualcosa di grosso da qualche parte | *"Che succede nel mondo?"* | Il livello di minaccia globale, il sentimento, il picco dei voli militari, con data e fonte. |
 | Una barca in difficoltà | *"Che frequenze usano i soccorsi in mare?"* | Le frequenze di soccorso del piano (VHF canale 16 e 70, 2182 kHz, chiamata digitale), ognuna indicata come pubblica o privata, e quante altre voci esistono e come averle. |
+| Sta arrivando un temporale o un'alluvione | *"C'è un'allerta della Protezione Civile a Napoli?"* | La zona ufficiale e il suo colore per rischio idrogeologico, idraulico e temporali, oggi e domani, con la data del bollettino e la fonte. |
 | Internet traballa e vuoi sentire cosa c'è là fuori | *"Fammi sentire i camionisti vicino a Milano"* | La frequenza CB e i ricevitori liberi più vicini, dal più vicino, con quanti posti hanno liberi. |
 | Non sei sicuro di cosa fosse davvero tre ore fa | *"Com'era la situazione tre ore fa?"* | Le registrazioni della mappa che ha, e quando non ne ha una vicina a quell'ora lo dice invece di tirare a indovinare. |
 
