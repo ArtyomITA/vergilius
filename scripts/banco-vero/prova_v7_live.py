@@ -98,6 +98,7 @@ def una(opener, endpoint, caso, coppie=None, web=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--casi", default=",".join(SICURI))
+    ap.add_argument("--completo", default="", help="file dove scrivere la risposta intera e gli argomenti delle chiamate (D3: leggerle tutte)")
     a = ap.parse_args()
     import os
     sys.path.insert(0, "D:/assistenteeee/odysseus")
@@ -119,6 +120,9 @@ def main():
         ok += v["ok"]
         print(f"{cid:4} {'ok' if v['ok'] else 'NO':3} {s:6.1f}s {'L' if v['ok_lingua'] else 'l'} {strumenti[:5]} "
               f"{'; '.join(v['motivi'])[:90]} | {testo[:90]!r}", flush=True)
+        if a.completo:
+            with open(a.completo, "a", encoding="utf-8") as f:
+                f.write(f"=== {cid} {caso.get('domanda', '')}\n" + "".join(f"  CALL {n} {str(x)[:300]}\n" for n, x in coppie) + testo + "\n\n")
     print(f"\ndal vivo: {ok}/{len(ids)} giuste")
 
 

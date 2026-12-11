@@ -28,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 QUI = Path(__file__).resolve().parent
-ODY = Path("D:/assistenteeee/odysseus")
+ODY = Path(os.environ.get("ODY_SRC", "D:/assistenteeee/odysseus"))  # ODY_SRC = un worktree (come verifica_v7.py)
 sys.path.insert(0, str(QUI))
 sys.path.insert(0, str(ODY))
 os.chdir(ODY)  # gli import di Odysseus leggono config relative
@@ -44,7 +44,7 @@ from varianti_vero import VARIANTI, trasforma, lingua, piano_intento, carica_cat
 URL = os.getenv("LLAMA_URL", "http://127.0.0.1:8012/v1/chat/completions")
 CAP = int(os.getenv("BANCO_GIRI", "20"))
 CATTURE = QUI / "catture"
-FIXTURE = QUI / "fixture.json"
+FIXTURE = Path(os.environ["BANCO_FIXTURE"]) if os.environ.get("BANCO_FIXTURE") else QUI / "fixture.json"  # copia per le prove che cambiano i dati congelati
 SEME = QUI.parent / "banco-harness" / "fixture.json"
 RISULTATI = QUI / "risultati"
 _LOCK = threading.Lock()
@@ -52,7 +52,8 @@ _LOCK = threading.Lock()
 VERI = {"fin_mercati", "fin_appalti", "fin_insider", "fin_archivio", "calcola", "osint_situazione", "osint_notizie",
         "osint_militare", "osint_allerte", "osint_zona", "osint_dettaglio", "osint_cerca", "osint_recon",
         "osint_rischio", "osint_storico", "osint_geocode", "osint_cyber", "osint_web", "osint_satellite",
-        "osint_radio", "osint_telecamere", "osint_percorso", "osint_sar", "osint_sorveglianza"}
+        "osint_radio", "osint_telecamere", "osint_percorso", "osint_sar", "osint_sorveglianza",
+        "osint_mesh"}  # mesh: azioni nodi/messaggi sono solo letture; simulato dava {"ok": true} e il 2B rilanciava a vuoto (mk3, 10 dic)
 # 4b: azioni che SCRIVONO nello stato di ShadowBroker (sorveglianze, snapshot, aree radar, vista): il banco non le esegue,
 # risponde un esito finto; le letture (elenca, avvisi, scene, copertura, anomalie...) restano vere
 _LETTURE_4B = {"osint_sorveglianza": {"avvisi", "alert", "notifiche", "elenca", "lista", "list"},
@@ -220,6 +221,17 @@ def esegui(nome, args, sb_vivo, stato):
     return esito, fonte
 
 
+FALLITI_FRENO = ("The last tool calls failed repeatedly. Stop using tools and give a concise final answer explaining the failure and "
+                 "the next safe step. Do not retry the same operation.")  # il testo di agent_loop (~39758)
+
+
+def _e_fallita(out):
+    """`esegui` rende solo il testo: un errore dello strumento e' una frase senza JSON davanti (nelle 771 voci di fixture.json i testi non
+    JSON sono tutti errori) oppure il {"error": ...} del vicino."""
+    s = str(out or "").lstrip()
+    return not s.startswith(("{", "[")) or s.startswith('{"error"')
+
+
 def _testo_utente(messaggi):
     return next((str(m.get("content") or "") for m in reversed(messaggi) if m.get("role") == "user"), "")
 
@@ -270,6 +282,7 @@ def un_caso(caso, var, sb_vivo):
             chiamate.append((c["function"]["name"], {"prefetch": True}))
             risultati_testo.append((c["function"]["name"], str(messaggi[-1].get("content") or "")))
     forza, web_fatte, cache, letture = False, 0, set(), {}
+    falli_di_fila = 0  # flag freno_falliti (solo del banco): `_failed_tool_rounds` di agent_loop, giri di fila di soli errori
     firma_prec, uguali, t_tot, obbligo_fatto, prossima_scelta = "", 0, 0.0, False, scelta_giro1
     rilanci, fin_chiamati = 0, set()
     for giro in range(1, CAP + 1):
@@ -380,7 +393,9 @@ def un_caso(caso, var, sb_vivo):
                         out, fonte = esegui(tool, args, sb_vivo, stato)
                         fonti.add(fonte)
                         res = {"output": out}
-                        if dd:
+                        if "freno_falliti" in flag and _e_fallita(out):
+                            res = {"error": str(out), "exit_code": 1}  # come il risultato dello strumento vero: errore e codice 1
+                        if dd and not res.get("error"):  # agent_loop (E12): in cache solo gli esiti buoni; senza la flag res non ha mai `error`
                             cache.add(firma)
                         if tool in LETTURE:
                             letture[firma] = giro
@@ -407,6 +422,12 @@ def un_caso(caso, var, sb_vivo):
         firma_lotto = json.dumps(sorted((t, str(r.get("output") or r.get("error") or "")) for t, r in lotto)) if buoni else ""
         uguali = uguali + 1 if (firma_lotto and firma_lotto == firma_prec and not (m.get("content") or "").strip()) else 0
         firma_prec = firma_lotto
+        if "freno_falliti" in flag:  # il freno di agent_loop: 2 giri di fila di soli errori -> niente strumenti, si risponde
+            falli_di_fila = falli_di_fila + 1 if (lotto and all(r.get("error") for _, r in lotto)) else 0
+            if falli_di_fila >= 2 and not forza:
+                forza = True
+                messaggi.append({"role": "system", "content": FALLITI_FRENO})
+                giri.append({"freno": "giri falliti"})
         if uguali >= 2 and not forza:
             forza = True
             messaggi.append({"role": "system", "content": STOP_UGUALI})

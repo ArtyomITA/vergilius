@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "che storico hai delle navi nel Mar Nero?"
+ },
+ {
+  "role": "assistant",
+  "content": "Posso guardare indietro nel tempo:\n1) Rotte e soste delle navi\n2) Porti toccati\n3) Cambi di bandiera\n\nQuanti giorni di storico vuoi vedere?"
+ }
+]

@@ -1,0 +1,10 @@
+[
+ {
+  "role": "user",
+  "content": "che succede qui?"
+ },
+ {
+  "role": "assistant",
+  "content": "Per rispondere mi serve il posto. Scegli:\n1) Una citta' (dimmi quale)\n2) Una regione o un luogo specifico\n3) Tutto il mondo\n\nQuale preferisci?"
+ }
+]

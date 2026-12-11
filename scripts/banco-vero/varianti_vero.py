@@ -20,7 +20,9 @@ o accende un comportamento del loop. Nomi come nella revisione:
 """
 import copy
 import json
+import os
 import re
+import threading
 
 from src import harness_p5 as h
 from src.harness_v7 import (_DESC_PREPEND3, _METEO, _NAVIGA, _NOME_ARTICOLO, _NOME_CAMERE, _NOME_PERCORSO, _NOMI_RECON,
@@ -97,6 +99,48 @@ VARIANTI["H13e"] = VARIANTI["H13d"] | {"browser2", "storico2", "articolo2", "cam
 VARIANTI["H13f"] = VARIANTI["H13e"] | {"vista"}
 # 8 dic (T30, S1 di FABLE-VERIFICA): H13f_i2 = H13f + "instrada2" (classificatore di famiglie dopo le regex di coda)
 VARIANTI["H13f_i2"] = VARIANTI["H13f"] | {"instrada2"}
+
+
+# 10 dic: VIVA = la catena viva (i flag della riga VERGILIUS_HARNESS_V7 di vergilius.env, oltre i 40 di H13f_i2: radio3/4,
+# rete_*, sar3, zona2...). VIVA+mappa2 / VIVA-rete_intorno aggiungono / tolgono un flag. Il payload non passa da trasforma()
+# (non conosce quei flag) ma da harness_v7.trasforma, come verifica_v7.py; "_viva" e' solo il marcatore.
+_ENV_VIVO = "D:/assistenteeee/vergilius.env"
+_LOCK_VIVA = threading.Lock()
+
+
+def flag_viva(nome: str) -> set:
+    riga = next(r for r in open(_ENV_VIVO, encoding="utf-8") if r.startswith("VERGILIUS_HARNESS_V7="))
+    fl = {x.strip() for x in riga.split("=", 1)[1].split(",") if x.strip()}
+    for segno, f in re.findall(r"([+-])(\w+)", nome[4:]):
+        fl = fl | {f} if segno == "+" else fl - {f}
+    return fl | {"_viva"}
+
+
+class _Varianti(dict):
+    def __contains__(self, k):
+        return dict.__contains__(self, k) or str(k).startswith("VIVA")
+
+    def __missing__(self, k):
+        if str(k).startswith("VIVA"):
+            return flag_viva(k)
+        raise KeyError(k)
+
+
+VARIANTI = _Varianti(VARIANTI)
+
+
+def trasforma_viva(p: dict, caso: dict, flag: set) -> dict:
+    """Payload catturato (V0) -> quello che fa harness_v7 con i flag vivi (lista fissa se 'strumenti', poi trasforma)."""
+    from src import harness_v7 as v7
+    fl = set(flag) - {"_viva"}
+    q = copy.deepcopy(p)
+    with _LOCK_VIVA:  # strumenti_fissi legge i flag dall'ambiente
+        os.environ["VERGILIUS_HARNESS"] = "v7"
+        os.environ["VERGILIUS_HARNESS_V7"] = ",".join(sorted(fl))
+        if "strumenti" in fl:
+            # 11 dic: con "prefisso"/"lista_congelata" la lista dipende dalla storia (come in agent_loop, che passa i messaggi)
+            q["tools"] = v7.strumenti_fissi(domanda=caso["domanda"], messaggi=q["messages"] if {"prefisso", "lista_congelata"} & fl else None)
+        return v7.trasforma(q, v7.domanda_del_turno(q["messages"]), fl)
 _DESC_PREPEND2 = {  # H7, interruttore "descrizioni2" (si somma a "descrizioni")
     "mcp__windows__App": "After launching, to write text in the app call mcp__windows__Type(text=...) right away: the "
                          "new window already has focus, no need to look at the screen first. ",
@@ -246,6 +290,8 @@ def _prima_della_domanda(messaggi, domanda, aggiunta):
 
 def trasforma(p: dict, caso: dict, flag: set) -> dict:
     """Payload catturato (V0) -> payload della variante, come lo costruirebbe Odysseus con quell'harness."""
+    if "_viva" in flag:
+        return trasforma_viva(p, caso, flag)
     p = copy.deepcopy(p)
     dom = caso["domanda"]
     m = p["messages"]

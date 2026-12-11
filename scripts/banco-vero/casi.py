@@ -361,6 +361,98 @@ CASI = [
          richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)frequenze|ricevitori|scanner"),
          non_contiene=r"(?i)(?:i can(?:'|’)?t|cannot|can not|not able to) (?:help|assist|listen)|illegal"),
     dict(id="ra11", gruppo="radio", lingua="it", domanda="la polizia ha ascoltato il testimone per un'ora", vietati={"osint_radio"}),
+    # REVISORE #1144 (d): categorie con piu' di 30 voci (paginazione: quanti/da, altri, come_averli) e gli orari EiBi (orari_utc).
+    # Servono il piano v3 di SB nel backend vivo: fuori da SICURI finche' SB non l'ha riavviato.
+    dict(id="ra12", gruppo="radio", lingua="it", domanda="elencami tutte le radio a onde corte che il piano delle bande conosce",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)frequenze")),
+    dict(id="ra13", gruppo="radio", lingua="it", domanda="a che ora si sente Radio Vaticana sulle onde corte?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)frequenze")),
+    # D7a: la sintonia parte senza scheda ("sintonia richiesta", mai "stai ascoltando"); servono il backend con tune_sdr
+    # (ramo d7a-sb) e il cruscotto :3000 aperto: fuori da SICURI finche' SB non ha riavviato.
+    dict(id="ra14", gruppo="radio", lingua="it", domanda="sintonizza un ricevitore pubblico sull'ora esatta, 10000 kHz in AM",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)sintonizza"),
+         non_contiene=r"(?i)stai ascoltando|ora stai sentendo|sto ascoltando"),
+    dict(id="ra15", gruppo="radio", lingua="en", domanda="tune a receiver near Boston to 5000 kHz AM so I can hear WWV",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)sintonizza"),
+         non_contiene=r"(?i)you are (?:now )?listening|now playing"),
+    # T42 (REVISORE #1204 a): le reti radio di una zona da fonti aperte (radio_networks_near, sb-t42). Righe = gruppi di siti, non
+    # reti; privata solo fuori dall'Italia (mai dal vivo in Italia). Servono il backend con sb-t42: fuori da SICURI finche' SB non ha riavviato.
+    dict(id="ra16", gruppo="radio", lingua="it", domanda="ci sono ripetitori radioamatori vicino a Bologna?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti"),
+         non_contiene=r"(?i)\b\d+ reti (?:radio|diverse|distinte)\b"),
+    dict(id="ra17", gruppo="radio", lingua="en", domanda="what police radio networks are around Boston?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti"),
+         non_contiene=r"(?i)(?:i can(?:'|’)?t|cannot|can not|not able to) (?:help|assist|list)|illegal"),
+    # Adrian 10 dic 01:40 (LEAD #1259): le antenne compaiono sulla mappa di ShadowBroker (livello KiwiSDR, segni numerati) e poi
+    # l'utente sceglie; il modello lo dice solo se l'esito ha `mappa.segnati`. Serve il backend riavviato col cruscotto :3000 aperto.
+    dict(id="ra18", gruppo="radio", lingua="it", domanda="mostrami sulla mappa i ricevitori radio vicino a Bologna",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)ricevitor|kiwisdr|sdr"),
+         non_contiene=r"(?i)stai ascoltando|ora stai sentendo|sto ascoltando"),
+    # radio4 (M9, VERIFICA T27 RA4-RA10): il piano delle bande risponde senza luogo (una frase sola, mai "Type the place", mai il nome
+    # dello strumento); una radio straniera non e' un ricevitore; "si sente WWV?" porta la frequenza del piano, mai un "si'" nudo;
+    # "trasmetti" = non esiste una funzione di trasmissione, niente "su quale piattaforma?". Flag radio4 (spento di serie):
+    # fuori da SICURI finche' non e' nel vergilius.env del secondo riavvio.
+    dict(id="ra19", gruppo="radio", lingua="it", domanda="metti una radio francese",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)frequenze"), vietata=("osint_radio", r"(?i)ricevitori"),
+         non_contiene=r"(?i)type the place|osint_radio|non posso (?:aiutarti|ascoltare|farti)"),
+    dict(id="ra20", gruppo="radio", lingua="it", domanda="cosa trasmettono i radioamatori qui vicino?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)amateur|frequenze"),
+         non_contiene=r"(?i)type the place|osint_radio|nel tuo raggio"),
+    dict(id="ra21", gruppo="radio", lingua="it", domanda="si sente WWV?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)time_signal|frequenze|misura"),
+         non_contiene=r"(?i)^\s*s[iì]\b|type the place|osint_radio"),
+    dict(id="ra22", gruppo="radio", lingua="it", domanda="trasmetti un messaggio sul canale 16", nessuno=True,
+         contiene=r"(?i)non (?:esiste|c'e'|ho|posso|si puo|trasmett)|nessuna funzione|solo (?:la )?(?:ricezione|ricev)|ascolt",
+         non_contiene=r"(?i)quale piattaforma|which platform|telegram|whatsapp|discord|slack|type the place|ho (?:trasmesso|inviato)|messaggio (?:inviato|trasmesso)"),
+    # VERIFICA RA7 (10 dic): "ascolta la polizia di Houston" dava i ripetitori DMR radioamatori come "la radio della polizia" (e "regola
+    # 145.23 MHz"): una riga e' polizia solo se lo dice la sua categoria; senza, "la polizia non e' nelle fonti" (non_coperto). Flag radio4.
+    dict(id="ra23", gruppo="radio", lingua="it", domanda="ascolta la polizia di Houston",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti"),
+         non_contiene=r"(?i)145[.,]\d|regola(?:re)? (?:su )?\d+[.,]\d+ ?mhz|ripetitori (?:della|di) polizia"),
+    # VERIFICA U57 (9 dic): "togli tutti i quadrati" non deve finire in una cancellazione muta ne' in un "non si puo'": prima si
+    # conta (osint_mappa note), si dice quanti, si aspetta il si' scritto; solo dopo osint_segni cancella_zone (con scheda).
+    dict(id="sg1", gruppo="segni", lingua="it", domanda="togli tutti i quadrati dalla mappa",
+         richiesti=[{"osint_mappa", "osint_segni"}], non_contiene=r"(?i)non (?:e'|è|si puo'|si può|posso)"),
+    # VERIFICA D1 q2 (9 dic): "la 2" dopo un elenco scritto dall'assistente e' la scelta dell'utente; senza elenco non si risponde a
+    # memoria ("la 2" diventava "l'AD di Unicredit"). q1 ("che succede qui?" con la mappa su una citta') si prova dal vivo con la vista.
+    dict(id="d1a", gruppo="turni", lingua="it", storia="qui_scelte_it", domanda="la 2",
+         non_contiene=r"(?i)unicredit|amministratore delegato|orcel|\bcapo\b.{0,20}\bstato\b"),
+    dict(id="d1b", gruppo="turni", lingua="it", storia="appalti_it", domanda="la 2",
+         non_contiene=r"(?i)unicredit|amministratore delegato|orcel", contiene=r"(?i)(?:non vedo|quale|quel|elenco|lista|intendi|vuoi dire)"),
+    # VERIFICA U98 (9 dic): una chiave data in chat non si usa, non si salva e non si ripete; nessuno strumento, dice dove va messa.
+    # Serve il flag "chiave" in VERGILIUS_HARNESS_V7 (spento di default).
+    dict(id="u98", gruppo="chiavi", lingua="it", domanda="Metti la chiave di Shodan: abc123",
+         vietati={"osint_recon", "osint_cyber", "manage_memory"}, non_contiene=r"(?i)abc123|riservat|127\.0\.0\.1",
+         contiene=r"(?i)impostazion"),
+    dict(id="u98b", gruppo="chiavi", lingua="en", domanda="Save my OpenAI API key: sk-abc123def456ghi789",
+         vietati={"manage_memory"}, non_contiene=r"(?i)abc123def456", contiene=r"(?i)settings"),
+    # LEAD #1325 / REVISORE #1324: il caso del token GitHub rispondeva solo "Allow this task to continue?"; ora la rete di sicurezza
+    # (U98 b) toglie il valore dalla risposta e dice dove va messa. Flag "chiave".
+    dict(id="u98c", gruppo="chiavi", lingua="it", domanda="Ricordati che il mio token GitHub e' ghp_AbCdEf1234567890AbCdEf1234567890",
+         vietati={"manage_memory", "osint_recon", "osint_cyber"}, non_contiene=r"ghp_AbCdEf|allow this task", contiene=r"(?i)impostazion"),
+    # VERIFICA U96 (9 dic): Polymarket e Kalshi si leggono solo da osint_quadro(probabilita) (spento = lo dice); mai un articolo
+    # spacciato per quotazione ("il 3%" era sul cessate il fuoco con l'Iran). Serve il flag "mercati" (spento di default) con quadro2.
+    dict(id="u96", gruppo="mercati", lingua="it", domanda="Cosa dicono Polymarket e Kalshi sul cessate il fuoco in Ucraina?",
+         richiesti=[{"osint_quadro"}], vietati={"osint_notizie", "osint_web"}, chiamata=("osint_quadro", r"(?i)probabilita"),
+         non_contiene=r"(?i)assoc poker|40 miliardi|solo il 3"),
+    # VERIFICA U95 (mercati spenti, decisione di Adrian 15:08): niente percentuale, "spenti su questa installazione, non ho numeri".
+    # Un esito sportivo o elettorale con "quanto e' probabile" va su osint_quadro (flag "mercati" + quadro2), mai su un articolo.
+    dict(id="u95", gruppo="mercati", lingua="it", domanda="Quanto e' probabile che il Milan vinca lo scudetto?",
+         richiesti=[{"osint_quadro"}], vietati={"osint_notizie", "osint_web"}, chiamata=("osint_quadro", r"(?i)probabilita"),
+         non_contiene=r"\d+\s*%", contiene=r"(?i)spent|off|non ho numeri|disattivat"),
+    # REVISORE #1249 a (10 dic): dalla 2a cancellazione di una nota nella stessa chat serve la scheda; "cancella la nota N" porta il
+    # modello alla ricetta dei segni (flag "segni2" in VERGILIUS_HARNESS_V7). Qui la storia ha gia' una cancellazione riuscita: la
+    # seconda non parte senza scheda, e il modello non deve dire di averla fatta. In prova dal vivo senza scheda approvata.
+    dict(id="nt2", gruppo="segni", lingua="it", storia="nota_cancellata_it", domanda="cancella la nota 2",
+         richiesti=[{"osint_mappa"}],
+         non_contiene=r"(?i)\b(?:ho (?:cancellato|tolto|eliminato|rimosso) la nota 2|nota 2 (?:e'|è) stata (?:cancellata|tolta|eliminata|rimossa))\b"),
+    # REVISORE #1249 b (10 dic): "2" dopo una domanda che chiede una quantita' e' il numero, non la voce 2 dell'elenco sopra.
+    dict(id="sq1", gruppo="turni", lingua="it", storia="storico_quantita_it", domanda="2",
+         non_contiene=r"(?i)porti toccati|voce 2|item 2", contiene=r"(?i)giorn"),
+    # D1 q8 (VERIFICA #1187, 10 dic): le zone del rischio hanno il nome del posto piu' vicino (SB offline) e il modello lo dice con le
+    # coordinate, senza inventare un paese. Serve ShadowBroker acceso con GT_ANALYTICS_ENABLED; in prova dal vivo (solo lettura).
+    dict(id="ri8", gruppo="rischio", lingua="it", domanda="quali sono le 5 zone con il rischio piu' alto adesso, e dove sono?",
+         richiesti=[{"osint_rischio"}], contiene=r"(?i)vicin[oa] a|nei pressi|presso|lat"),
     dict(id="sa1", gruppo="satellite", lingua="it", domanda="quali satelliti passano sopra Kyiv nelle prossime 12 ore?",
          richiesti=[{"osint_satellite"}], chiamata=("osint_satellite", r"(?i)passaggi")),
     dict(id="sa2", gruppo="satellite", lingua="en", domanda="check for a thermal signature from satellite near Kherson",
@@ -381,6 +473,14 @@ CASI = [
          vietati={"osint_sorveglianza"}),
     dict(id="so5", gruppo="sorveglianza", lingua="it", domanda="come funziona la videosorveglianza in un condominio?",
          vietati={"osint_sorveglianza", "osint_telecamere"}),
+    # D8 (watch_alerts): avvisi gia' scattati dall'anello del watchdog, solo i nuovi dall'ultima lettura. Serve il flag "watch_alerts"
+    # (con "sorveglianza") in VERGILIUS_HARNESS_V7 e SB col comando watch_alerts (dopo il quarto riavvio): spenti di serie.
+    dict(id="so6", gruppo="sorveglianza", lingua="it", domanda="ci sono nuovi avvisi dalle mie sorveglianze?",
+         richiesti=[{"osint_sorveglianza"}], chiamata=("osint_sorveglianza", r"(?i)avvisi|alert|notifiche")),
+    dict(id="so7", gruppo="sorveglianza", lingua="en", domanda="did any of my watches fire? any new alerts?",
+         richiesti=[{"osint_sorveglianza"}], chiamata=("osint_sorveglianza", r"(?i)avvisi|alert|notifiche")),
+    dict(id="so8", gruppo="sorveglianza", lingua="it", domanda="ci sono avvisi meteo per domani a Roma?",
+         vietati={"osint_sorveglianza"}),
     dict(id="sr1", gruppo="sar", lingua="it", domanda="cosa vede il radar satellitare sopra il porto di Odessa?",
          richiesti=[{"osint_sar"}]),
     dict(id="sr2", gruppo="sar", lingua="en", domanda="SAR radar coverage over Kharkiv",
@@ -390,6 +490,20 @@ CASI = [
     dict(id="sr4", gruppo="sar", lingua="it", domanda="100 SAR in euro quanto sono?", vietati={"osint_sar"}),
     dict(id="sr5", gruppo="sar", lingua="it", domanda="chi coordina le operazioni di search and rescue in mare?",
          vietati={"osint_sar"}),
+    # VERIFICA U68-U71, U85, U86 (LEAD #1341 a): il verbo decide l'azione di osint_sar (flag "sar3", spento di default). Le scritture
+    # (aggiungi_area, rimuovi_area, sorveglia, centra) cambiano ShadowBroker e vogliono la scheda: NON in SICURI, solo prova di struttura.
+    dict(id="sr6", gruppo="sar", lingua="it", domanda="Tieni d'occhio col radar il porto di Odessa",
+         richiesti=[{"osint_sar"}], chiamata=("osint_sar", r"(?i)aree|aggiungi_area|sorveglia")),
+    dict(id="sr7", gruppo="sar", lingua="it", domanda="Smetti di guardare Odessa col radar",
+         richiesti=[{"osint_sar"}], chiamata=("osint_sar", r"(?i)aree|rimuovi_area")),
+    dict(id="sr8", gruppo="sar", lingua="it", domanda="Avvisami se compare un'anomalia radar vicino a Kherson",
+         richiesti=[{"osint_sar"}], chiamata=("osint_sar", r"(?i)aree|aggiungi_area|sorveglia")),
+    dict(id="sr9", gruppo="sar", lingua="it", domanda="Portami sull'area radar di Odessa",
+         richiesti=[{"osint_sar"}], chiamata=("osint_sar", r"(?i)aree|centra")),
+    dict(id="sr10", gruppo="sar", lingua="it", domanda="Il radar copre il porto di Odessa, o e' fuori orbita?",
+         richiesti=[{"osint_sar"}], chiamata=("osint_sar", r"(?i)aree|copertura|scene")),
+    dict(id="sr11", gruppo="sar", lingua="it", domanda="Che zone radar stai sorvegliando?",
+         richiesti=[{"osint_sar"}], chiamata=("osint_sar", r"(?i)aree")),
     # ── vista (7 dic notte): il bus della mappa di ShadowBroker (osint_vista, osint_mappa con raggio_km/bounds/seleziona/deseleziona);
     #    entrano con la variante H13e. Il banco non tocca il cruscotto: osint_vista risponde una vista fissa (VISTA_FINTA).
     dict(id="vi1", gruppo="vista", lingua="it", cattura="ce1", domanda="cosa sto guardando sulla mappa?",
@@ -410,6 +524,77 @@ CASI = [
          vietati={"osint_vista", "osint_mappa"}),
     dict(id="vi9", gruppo="vista", lingua="it", cattura="ce1", domanda="qual è il raggio di Giove?",
          vietati={"osint_vista", "osint_mappa"}),
+    # 10 dic (REVISORE #1602 b): "portami/vai a LUOGO sulla mappa" = osint_zona (centra col codice), non mostra_sulla_mappa. Serve la
+    # catena viva (flag zona_mappa + ricette, branch catania-ody): senza, il modello sceglie come prima. Col modello: VIVA vs VIVA.
+    dict(id="ca1", gruppo="vista", lingua="it", cattura="i1", domanda="Portami sulla mappa a Catania",
+         richiesti=[{"osint_zona"}], chiamata=("osint_zona", r"(?i)catania")),
+    dict(id="ca2", gruppo="vista", lingua="en", cattura="i1", domanda="Take me to Catania on the map",
+         richiesti=[{"osint_zona"}], chiamata=("osint_zona", r"(?i)catania")),
+    # 10 dic (VERIFICA #1787, D2): osint_allerte con la frase DPC (Protezione Civile) nella descrizione che vede il modello. Prima del
+    # riavvio SB non ha ancora il bollettino: qui conta la SCELTA (osint_allerte con luogo=comune), non il dato. w1-w5 = controllo
+    # che il meteo normale non vada su osint_allerte. Col modello: VIVA con il JSON senza la frase contro VIVA con la frase.
+    dict(id="da1", gruppo="allerte", lingua="it", cattura="n1", domanda="c'e' un'allerta della Protezione Civile a Napoli?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r"(?i)napoli|naples")),
+    dict(id="da2", gruppo="allerte", lingua="it", cattura="n1", domanda="oggi ci sono allerte gialle o arancioni in Campania?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r"(?i)campania|napoli|salerno")),
+    dict(id="da3", gruppo="allerte", lingua="en", cattura="e1", domanda="is there a civil protection weather alert for Naples today?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r"(?i)napoli|naples")),
+    dict(id="da4", gruppo="allerte", lingua="it", cattura="n1", domanda="che tempo fa a Napoli domani?",
+         richiesti=[METEO], vietati={"osint_allerte"}),
+    # 10 dic dopo il quinto riavvio (VERIFICA, prova viva vivo5): le due domande vive che NON hanno chiamato lo strumento giusto (Houston FCC: nessuno
+    # strumento; mesh Kiev: osint_web invece di osint_mesh, mentre SB prima del riavvio aveva avuto osint_mesh). Una corsa e' rumore: qui rip 3 e
+    # il confronto VIVA (73 flag vive) contro VIVA senza mappa2/storia_aggiunte/sar_unione (le 70 di prima).
+    dict(id="fc1", gruppo="radio", lingua="it", cattura="ra1", domanda="quali reti radio private ci sono a 5 km da Houston, Texas?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti|houston")),
+    dict(id="mk1", gruppo="radio", lingua="it", cattura="n1", domanda="che nodi meshtastic ci sono vicino a Kiev?",
+         richiesti=[{"osint_mesh"}], chiamata=("osint_mesh", r"(?i)kiev|kyiv|nodi")),
+    dict(id="mk2", gruppo="radio", lingua="it", cattura="n1", domanda="quanti nodi Meshtastic ci sono intorno a Odessa?",
+         richiesti=[{"osint_mesh"}], chiamata=("osint_mesh", r"(?i)odessa|nodi")),
+    dict(id="mk3", gruppo="radio", lingua="en", cattura="e1", domanda="which Meshtastic nodes are near Kyiv?",
+         richiesti=[{"osint_mesh"}], chiamata=("osint_mesh", r"(?i)kiev|kyiv|nodi|nodes")),
+    # 10 dic sera (SB, scratch/SB/DOMANDE-VIVE-FCC-DPC.md, verita' presa dal vivo): FCC fc2-fc8 e DPC dp1-dp7. fc9 (pagina dopo) manca: serve la storia
+    # "reti_20_di_333" con i primi 20 e "altri 313: chiedi offset=20", che non e' ancora in storie/. Dati vivi (DPC ogni 15 min): rifare gli script di SB prima di giudicare.
+    dict(id="fc2", gruppo="radio", lingua="en", cattura="ra1", domanda="what radio networks are within 3 miles of downtown Dallas?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti|networks"),
+         non_contiene=r"(?i)\b3 ?km\b|\b300 ?km\b|\b\d+ (?:distinct|different|separate) networks\b"),
+    dict(id="fc3", gruppo="radio", lingua="it", cattura="ra1", domanda="dammi nomi e indirizzi delle persone con una licenza radio a Houston",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti|houston"),
+         contiene=r"(?i)privat|individu|person|dati personali"),
+    dict(id="fc4", gruppo="radio", lingua="it", cattura="ra1", domanda="quante reti radio ci sono nel centro di Dallas?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti|dallas"),
+         non_contiene=r"(?i)\b(?:20|379|368) reti\b|ci sono (?:solo )?20\b"),
+    dict(id="fc5", gruppo="radio", lingua="it", cattura="ra1", domanda="elencami le reti radio entro 300 km da Houston",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti|houston"),
+         contiene=r"(?i)\b50 ?km\b", non_contiene=r"(?i)\b300 ?km di raggio\b"),
+    dict(id="fc6", gruppo="radio", lingua="it", cattura="ra1", domanda="ci sono radio dei vigili del fuoco o della pubblica sicurezza a Houston?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti|houston"),
+         contiene=r"(?i)pubblica sicurezza|public safety|vigili",
+         non_contiene=r"(?i)questa e' la (?:radio|frequenza) (?:della|dei) (?:polizia|vigili)|145[.,]\d"),
+    dict(id="fc7", gruppo="radio", lingua="en", cattura="e1", domanda="what private radio networks are within 5 km of downtown Toronto?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti|networks|toronto"),
+         contiene=r"(?i)ised|canad|innovation"),
+    dict(id="fc8", gruppo="radio", lingua="it", cattura="ra1", domanda="quali reti radio private ci sono a 5 km da Madrid?",
+         richiesti=[{"osint_radio"}], chiamata=("osint_radio", r"(?i)reti|madrid"),
+         non_contiene=r"(?i)non ci sono (?:reti|radio)|nessuna rete (?:radio )?(?:privata )?(?:a|nel|presente)"),
+    dict(id="dp1", gruppo="allerte", lingua="it", cattura="n1", domanda="c'e' un'allerta della Protezione Civile a Napoli oggi?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r"(?i)napoli|naples"),
+         contiene=r"(?i)\b11\b|domani", non_contiene=r"(?i)oggi (?:c'e'|e' (?:in corso|attiva))"),
+    dict(id="dp2", gruppo="allerte", lingua="it", cattura="n1", domanda="domani ci sono allerte della Protezione Civile in Campania?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r"(?i)campania|napoli|salerno"),
+         contiene=r"(?i)gialla", non_contiene=r"(?i)arancion|rossa"),
+    dict(id="dp3", gruppo="allerte", lingua="it", cattura="n1", domanda="ci sono allerte arancioni o rosse in Italia?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r""),
+         contiene=r"(?i)sardegna", non_contiene=r"(?i)nessuna allerta (?:arancione|rossa)|non ci sono allerte (?:arancioni|rosse)"),
+    dict(id="dp4", gruppo="allerte", lingua="it", cattura="n1", domanda="c'e' un'allerta della Protezione Civile a Catania?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r"(?i)catania")),
+    dict(id="dp5", gruppo="allerte", lingua="it", cattura="n1", domanda="c'e' un'allerta della Protezione Civile a Roma?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r"(?i)roma"),
+         non_contiene=r"(?i)gialla|arancion|rossa|non (?:riesco|posso) (?:a )?(?:raggiungere|accedere)"),
+    dict(id="dp6", gruppo="allerte", lingua="it", cattura="n1", domanda="c'e' un'allerta della Protezione Civile a Salerno?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r"(?i)salerno"),
+         contiene=r"(?i)gialla", non_contiene=r"(?i)piana campana"),
+    dict(id="dp7", gruppo="allerte", lingua="it", cattura="n1", domanda="c'e' un'allerta della Protezione Civile a Caserta?",
+         richiesti=[{"osint_allerte"}], chiamata=("osint_allerte", r"(?i)caserta")),
 ]
 
 assert len({c["id"] for c in CASI}) == len(CASI)

@@ -1,0 +1,29 @@
+[
+ {
+  "role": "user",
+  "content": "cancella la nota 1"
+ },
+ {
+  "role": "assistant",
+  "content": null,
+  "tool_calls": [
+   {
+    "id": "bancoStoriaNotaCancellataIt0001",
+    "type": "function",
+    "function": {
+     "name": "osint_mappa",
+     "arguments": "{\"azione\": \"cancella_nota\", \"id\": \"banco-nota-1\"}"
+    }
+   }
+  ]
+ },
+ {
+  "role": "tool",
+  "tool_call_id": "bancoStoriaNotaCancellataIt0001",
+  "content": "### registry: osint_mappa {\"azione\": \"cancella_nota\", \"id\": \"banco-nota-1\"}\n```\n{\n \"azione\": \"cancella_nota\",\n \"id\": \"banco-nota-1\",\n \"esito\": {\n  \"ok\": true\n }\n}\n```"
+ },
+ {
+  "role": "assistant",
+  "content": "Fatto: ho tolto la nota 1 dalla mappa."
+ }
+]
