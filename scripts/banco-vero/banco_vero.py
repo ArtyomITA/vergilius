@@ -41,7 +41,12 @@ from src.tool_schemas import function_call_to_tool_block  # noqa: E402
 from src.tool_execution import format_tool_result  # noqa: E402
 from varianti_vero import VARIANTI, trasforma, lingua, piano_intento, carica_cattura  # noqa: E402
 
-URL = os.getenv("LLAMA_URL", "http://127.0.0.1:8012/v1/chat/completions")
+# Endpoint: LLAMA_URL (indirizzo intero, come prima) oppure LLM_BASE_URL (base del server: "http://host:porta" o ".../v1"; Blackwell, #2170);
+# senza nessuno dei due resta il 8012 locale. MODEL (opzionale) va nel corpo come "model": il server con piu' modelli lo vuole.
+_BASE = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
+_DA_BASE = (_BASE if _BASE.endswith("/chat/completions") else _BASE + ("/chat/completions" if _BASE.endswith("/v1") else "/v1/chat/completions")) if _BASE else ""
+URL = os.getenv("LLAMA_URL") or _DA_BASE or "http://127.0.0.1:8012/v1/chat/completions"
+MODELLO = os.getenv("MODEL", "").strip()
 CAP = int(os.getenv("BANCO_GIRI", "20"))
 CATTURE = QUI / "catture"
 FIXTURE = Path(os.environ["BANCO_FIXTURE"]) if os.environ.get("BANCO_FIXTURE") else QUI / "fixture.json"  # copia per le prove che cambiano i dati congelati
@@ -127,8 +132,58 @@ VISTA_FINTA = {"view": {"bounds": [9.0, 38.0, 16.0, 44.0], "center": {"lat": 41.
                    "military_flights", "commercial_flights", "ships"], "age_s": 3, "stale": False}
 
 
+# D6 (LEAD #2130, VERIFICA): processo che il PC simulato "ha in primo piano" per ogni app di caso.pc
+_PROCESSO_APP = (("visual studio code", "code"), ("vscode", "code"), ("powershell", "powershell"),
+                 ("terminal", "windowsterminal"), ("program manager", "explorer"), ("chrome", "chrome"),
+                 ("notepad", "notepad"), ("calculator", "calculatorapp"))
+
+
+def _pc_comando_finto(args, stato):
+    """pc_comando nel banco: MAI l'handler vero (nessun tasto, nessuna app sul PC di Adrian). Valgono i controlli PURI del modulo
+    (argomenti, indirizzo scritto dall'utente, finestra in primo piano) e l'esito ha la forma del vero; non c'e' la scheda di
+    conferma (il banco non la modella). `stato["pc_nessun_effetto"]`: il tasto parte ma lo schermo non cambia (non provato)."""
+    try:
+        from src.agent_tools import pc_comando as pcm
+    except Exception:  # noqa: BLE001 - build senza D6
+        return "pc_comando: not available in this build"
+    comando, valore, err = pcm.leggi_argomenti(args)
+    if not err and comando == "url":
+        err = pcm.controlla_url(valore, str(stato.get("_ultimo") or ""))
+    if err:
+        return f"pc_comando: {err}"
+    app = str(stato.get("app") or "Vergilius - Google Chrome")
+    proc = next((p for k, p in _PROCESSO_APP if k in app.lower()), "app")
+    motivo = pcm.controlla_finestra(comando, proc, app)
+    d = {"result": "stopped", "command": comando, "steps": []}
+    if valore:
+        d["address"] = valore
+    if motivo:
+        d.update(reason=motivo, next="Tell the user why; do not try the keys by another route.")
+    else:
+        tasto = comando in ("indietro", "nuova_finestra")
+        sen = bool(tasto and stato.get("pc_nessun_effetto"))
+        prova = ("no visible change on the screen" if sen else "the shell is in front" if comando == "desktop"
+                 else "the window in front changed" if tasto
+                 else "Chrome is in front" + ("; the page itself was not checked" if comando == "url" else ""))
+        d["steps"] = [{"step": 1, "what": pcm.PASSO[comando], "outcome": "not confirmed" if sen else "ok", "proof": prova}]
+        if sen:
+            d.update(reason=f"the command was sent but its effect is not proven ({prova})",
+                     next="Look with vista_schermo and tell the user what you see, without saying the command worked.")
+        else:
+            d["result"] = "completed"
+            if comando in ("chrome", "url"):
+                stato["app"] = "Google Chrome"
+            elif comando == "desktop":
+                stato["app"] = "Program Manager"
+    d["seconds"] = 0.4
+    d["nota"] = "Riferisci all'utente in italiano."
+    return json.dumps(d, ensure_ascii=False, indent=1)
+
+
 def finto(nome, args, stato):
     """Esito fisso credibile per cio' che agirebbe davvero; il PC simulato ricorda app, testo e appunti."""
+    if nome == "pc_comando":
+        return _pc_comando_finto(args, stato)
     if nome == "osint_mappa":
         stato.setdefault("mappa", []).append(args)
         return json.dumps({"azione": args.get("azione"), "esito": {"dispatched": True,
@@ -243,6 +298,8 @@ def fondi_system(messaggi):
 
 
 def chiedi(corpo):
+    if MODELLO and "model" not in corpo:
+        corpo = dict(corpo, model=MODELLO)
     req = urllib.request.Request(URL, json.dumps(corpo).encode(), {"Content-Type": "application/json"})
     for prova in range(30):  # server caduto: stessa richiesta rimandata
         t = time.time()
@@ -277,6 +334,7 @@ def un_caso(caso, var, sb_vivo):
     domanda_utente = _testo_utente(messaggi)
     vuole_mappa = bool(re.search(r"(?i)mapp|evidenzi|nascondi tutto|\bmap\b|highlight", caso["domanda"]))
     stato, chiamate, giri, testo, fonti, risultati_testo = dict(caso.get("pc") or {}), [], [], "", set(), []
+    stato["_ultimo"] = domanda_utente  # pc_comando simulato: l'indirizzo deve essere scritto qui (come controlla_url vero)
     if len(messaggi) >= 2 and messaggi[-1].get("role") == "tool" and messaggi[-2].get("tool_calls"):
         for c in messaggi[-2]["tool_calls"]:  # precaricato da Odysseus: conta come usato
             chiamate.append((c["function"]["name"], {"prefetch": True}))
